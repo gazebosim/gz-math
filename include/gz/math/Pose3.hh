@@ -210,14 +210,7 @@ namespace gz::math
     /// \return The resulting position.
     public: Vector3<T> CoordPositionAdd(const Vector3<T> &_pos) const
     {
-      Quaternion<T> tmp(0.0, _pos.X(), _pos.Y(), _pos.Z());
-
-      // result = pose.q + pose.q * this->p * pose.q!
-      tmp = this->q * (tmp * this->q.Inverse());
-
-      return Vector3<T>(this->p.X() + tmp.X(),
-                        this->p.Y() + tmp.Y(),
-                        this->p.Z() + tmp.Z());
+      return this->p + this->q.RotateVector(_pos);
     }
 
     /// \brief Add one pose to another: result = this + pose.
@@ -225,15 +218,7 @@ namespace gz::math
     /// \return The resulting position.
     public: Vector3<T> CoordPositionAdd(const Pose3<T> &_pose) const
     {
-      Quaternion<T> tmp(static_cast<T>(0),
-          this->p.X(), this->p.Y(), this->p.Z());
-
-      // result = _pose.q + _pose.q * this->p * _pose.q!
-      tmp = _pose.q * (tmp * _pose.q.Inverse());
-
-      return Vector3<T>(_pose.p.X() + tmp.X(),
-                        _pose.p.Y() + tmp.Y(),
-                        _pose.p.Z() + tmp.Z());
+      return _pose.p + _pose.q.RotateVector(this->p);
     }
 
     /// \brief Subtract one position from another: result = this - pose
@@ -241,13 +226,7 @@ namespace gz::math
     /// \return The resulting position
     public: inline Vector3<T> CoordPositionSub(const Pose3<T> &_pose) const
     {
-      Quaternion<T> tmp(0,
-          this->p.X() - _pose.p.X(),
-          this->p.Y() - _pose.p.Y(),
-          this->p.Z() - _pose.p.Z());
-
-      tmp = _pose.q.Inverse() * (tmp * _pose.q);
-      return Vector3<T>(tmp.X(), tmp.Y(), tmp.Z());
+      return _pose.q.RotateVectorReverse(this->p - _pose.p);
     }
 
     /// \brief Add one rotation to another: result =  this->q + rot.
@@ -275,15 +254,8 @@ namespace gz::math
     // \return The inverse pose.
     public: Pose3<T> CoordPoseSolve(const Pose3<T> &_b) const
     {
-      Quaternion<T> qt;
-      Pose3<T> a;
-
-      a.q = this->q.Inverse() * _b.q;
-      qt = a.q * Quaternion<T>(0, this->p.X(), this->p.Y(), this->p.Z());
-      qt = qt * a.q.Inverse();
-      a.p = _b.p - Vector3<T>(qt.X(), qt.Y(), qt.Z());
-
-      return a;
+      const Quaternion<T> rot = this->q.Inverse() * _b.q;
+      return Pose3<T>(_b.p - rot.RotateVector(this->p), rot);
     }
 
     /// \brief Reset the pose. This sets the position to zero and the
