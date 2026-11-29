@@ -700,14 +700,23 @@ namespace gz::math
       this->data[2] = _v;
     }
 
-    /// \brief Less than operator.
+    /// \brief Less than operator. Compares this vector to the given
+    /// vector lexicographically, first by X(), then by Y(), then by Z(),
+    /// so that the operator defines a strict weak ordering.
     /// \param[in] _pt Vector to compare.
-    /// \return True if this vector's X(), Y(), or Z() value is less
-    /// than the given vector's corresponding values.
+    /// \return True if this vector is lexicographically less than the
+    /// given vector.
     public: bool operator<(const Vector3<T> &_pt) const
     {
-      return this->data[0] < _pt[0] || this->data[1] < _pt[1] ||
-             this->data[2] < _pt[2];
+      if (this->data[0] != _pt[0])
+      {
+        return this->data[0] < _pt[0];
+      }
+      if (this->data[1] != _pt[1])
+      {
+        return this->data[1] < _pt[1];
+      }
+      return this->data[2] < _pt[2];
     }
 
     /// \brief Stream insertion operator
