@@ -135,7 +135,7 @@ void helpDefineMathMatrix4(py::module &m, const std::string &typestr)
          py::arg("_target"),
          py::arg("_up") = gz::math::Vector3<T>::UnitZ,
          "Get transform which translates to _eye and rotates the X axis "
-         "so it faces the _target. The rotation is such that Z axis is in the"
+         "so it faces the _target. The rotation is such that Z axis is in the "
          "_up direction, if possible. The coordinate system is right-handed")
     .def("__copy__", [](const Class &self) {
       return Class(self);
