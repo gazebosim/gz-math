@@ -24,6 +24,13 @@ release will remove the deprecated code.
 1. **Color.hh**
     + Fix: return type and behaviour change of member function `Color::operator[](const unsigned int _index)`. Now behaves like a mutator function, returning a mutable reference to the `Color` component (`float&`) instead of just the component value (`float`). In case of wrong index input, function returns a reference to `NAN_F`, and assigning any value to it has no effect. Refer to [#701](https://github.com/gazebosim/gz-math/pull/701) for further details.
 
+1. **Python `Matrix4.look_at()`**
+    + Now bound as a static method with required `_eye` and `_target`
+      arguments, matching the C++ API. Calls without a target, such as
+      `Matrix4d.look_at(eye)`, raise `TypeError`. Pass the target explicitly,
+      for example `Matrix4d.look_at(eye, Vector3d.ZERO)`. See
+      [#883](https://github.com/gazebosim/gz-math/issues/883).
+
 1. **Python `Plane.intersection()`**
     + The point and gradient arguments are now required, matching the C++ API.
       Calls such as `plane.intersection()` or `plane.intersection(point)`
