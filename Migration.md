@@ -31,6 +31,14 @@ release will remove the deprecated code.
       for example `Matrix4d.look_at(eye, Vector3d.ZERO)`. See
       [#883](https://github.com/gazebosim/gz-math/issues/883).
 
+1. **Python `Plane.intersection()`**
+    + The point and gradient arguments are now required, matching the C++ API.
+      Calls such as `plane.intersection()` or `plane.intersection(point)`
+      raise `TypeError`. Pass both a point and a line direction, for example
+      `plane.intersection(point, gradient)`. The optional `_tolerance` argument
+      retains its default of `1e-6`. See
+      [#834](https://github.com/gazebosim/gz-math/pull/834).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
