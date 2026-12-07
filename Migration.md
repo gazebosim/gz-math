@@ -39,6 +39,16 @@ release will remove the deprecated code.
       retains its default of `1e-6`. See
       [#834](https://github.com/gazebosim/gz-math/pull/834).
 
+1. **Python `Cone` and `Cylinder` constructors**
+    + The `_length` and `_radius` arguments (and `_material` in the 4-argument
+      `Cylinder` overload) are now required, matching the C++ API. Partial
+      calls such as `Coned(1.0)` or `Cylinderd(1.0)` raise `TypeError`. Pass
+      all required arguments, for example `Coned(1.0, 2.0)` or
+      `Cylinderd(1.0, 2.0)`, while `_rotOffset` retains its default of
+      `Quaternion.IDENTITY`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808) and
+      [#888](https://github.com/gazebosim/gz-math/pull/888).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
