@@ -41,7 +41,7 @@ release will remove the deprecated code.
 
 1. **Python `Cone` and `Cylinder` constructors**
     + The `_length` and `_radius` arguments (and `_material` in the 4-argument
-      `Cylinder` overload) are now required, matching the C++ API. Partial
+      overloads) are now required, matching the C++ API. Partial
       calls such as `Coned(1.0)` or `Cylinderd(1.0)` raise `TypeError`. Pass
       all required arguments, for example `Coned(1.0, 2.0)` or
       `Cylinderd(1.0, 2.0)`, while `_rotOffset` retains its default of
