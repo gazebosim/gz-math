@@ -67,6 +67,14 @@ class TestCone(unittest.TestCase):
                               Quaterniond(0.1, 0.2, 0.3))
         self.assertEqual(cone, cone2)
 
+        # Missing required arguments should raise TypeError
+        with self.assertRaises(TypeError):
+            Coned(1.0)
+        with self.assertRaises(TypeError):
+            Coned(_length=1.0)
+        with self.assertRaises(TypeError):
+            Coned(_radius=1.0)
+
     def test_mutators(self):
         cone = Coned()
         self.assertEqual(0.0, cone.length())
