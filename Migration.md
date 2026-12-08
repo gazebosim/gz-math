@@ -31,6 +31,20 @@ release will remove the deprecated code.
       for example `Matrix4d.look_at(eye, Vector3d.ZERO)`. See
       [#883](https://github.com/gazebosim/gz-math/issues/883).
 
+1. **`Vector2::operator<`, `Vector3::operator<`, `Vector4::operator<`**
+    + Behaviour change: `operator<` now compares vectors
+      lexicographically (first by X, then Y, then Z, then W), defining
+      a strict weak ordering. Previously it returned true when *any*
+      component was less than the corresponding component, so both
+      `a < b` and `b < a` could be true (for example, `Vector3d(1, 0, 0)`
+      and `Vector3d(0, 1, 0)`). Code relying on the old ordering, for
+      example when storing vectors in ordered containers such as
+      `std::set`, will now get a consistent ordering. Note that
+      `operator<` is exact, while `operator==` uses a tolerance
+      (1e-6 for `Vector2`/`Vector4`, 1e-3 for `Vector3`), so `a == b`
+      and `a < b` can both be true. See
+      [#244](https://github.com/gazebosim/gz-math/issues/244).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
