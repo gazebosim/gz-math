@@ -56,7 +56,7 @@ void helpDefineMathPolynomial3(py::module &m, const std::string &typestr)
                     py::dynamic_attr())
     .def(py::init<>())
     .def(py::init<Vector4<T>>())
-    .def("constant",
+    .def_static("constant",
          &Class::Constant,
          "Make a constant polynomial")
     .def("coeffs",

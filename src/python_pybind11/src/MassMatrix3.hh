@@ -201,8 +201,9 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        &Class::PrincipalMoments,
        py::arg("_tol") = 1e-6,
        "Compute principal moments of inertia.")
-  .def("valid_moments",
+  .def_static("valid_moments",
        &Class::ValidMoments,
+       py::arg("_moments"),
        py::arg("_tolerance") = 0.1,
        "Verify that principal moments are positive")
   .def("is_valid",
@@ -210,9 +211,10 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        py::arg("_tolerance") = GZ_MASSMATRIX3_DEFAULT_TOLERANCE<T>,
        "Verify that inertia values are positive semi-definite "
        "and satisfy the triangle inequality.")
-  .def("epsilon",
+  .def_static("epsilon",
        py::overload_cast<const gz::math::Vector3<T>&, const T>
         (&Class::Epsilon),
+       py::arg("_moments"),
        py::arg("_tolerance") = GZ_MASSMATRIX3_DEFAULT_TOLERANCE<T>,
        "Get an epsilon value that represents the amount of "
        "acceptable error in a MassMatrix3. The epsilon value "

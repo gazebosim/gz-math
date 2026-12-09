@@ -529,6 +529,23 @@ class TestQuaternion(unittest.TestCase):
         self.assertAlmostEqual(q, qY)
         self.assertAlmostEqual(q, qZ)
 
+    def test_static_methods_on_instance(self):
+        inst = Quaterniond()
+        v = Vector3d(0.1, 0.2, 0.3)
+        self.assertEqual(
+            inst.euler_to_quaternion(v), Quaterniond.euler_to_quaternion(v))
+        self.assertEqual(
+            inst.euler_to_quaternion(0.1, 0.2, 0.3),
+            Quaterniond.euler_to_quaternion(0.1, 0.2, 0.3))
+        q1 = Quaterniond(0.1, 0.2, 0.3)
+        q2 = Quaterniond(0.4, 0.5, 0.6)
+        self.assertEqual(
+            inst.slerp(0.5, q1, q2, True),
+            Quaterniond.slerp(0.5, q1, q2, True))
+        self.assertEqual(
+            inst.squad(0.5, q1, q1, q2, q2, True),
+            Quaterniond.squad(0.5, q1, q1, q2, q2, True))
+
 
 if __name__ == '__main__':
     unittest.main()

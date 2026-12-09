@@ -64,6 +64,11 @@ class TestAxisAlignedBoxHelpers(unittest.TestCase):
         self.assertEqual(aabb.min(), Vector3d(-1e6, -1e6, -1e6))
         self.assertEqual(aabb.max(), Vector3d(1e6, 1e6, 1e6))
 
+    def test_static_binding(self):
+        self.assertIsInstance(
+            AxisAlignedBoxHelpers.__dict__['ConvertToAxisAlignedBox'],
+            staticmethod)
+
 
 if __name__ == '__main__':
     unittest.main()
