@@ -78,6 +78,21 @@ class TestRotationSpline(unittest.TestCase):
         self.assertEqual(s.interpolate(1, 0.5),
                          Quaterniond(0.987225, 0.077057, 0.11624, 0.077057))
 
+    def test_interpolate_required_args(self):
+        s = RotationSpline()
+        s.add_point(Quaterniond(0, 0, 0))
+        s.add_point(Quaterniond(.1, .1, .1))
+
+        with self.assertRaises(TypeError):
+            s.interpolate()
+        with self.assertRaises(TypeError):
+            s.interpolate(_useShortestPath=False)
+
+        self.assertTrue(
+            s.interpolate(0.5) == s.interpolate(0.5, False))
+        self.assertTrue(
+            s.interpolate(0, 0.5) == s.interpolate(0, 0.5, False))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -345,6 +345,24 @@ class TestColor(unittest.TestCase):
         self.assertAlmostEqual(clr.b(), 0.3, delta=1e-3)
         self.assertAlmostEqual(clr.a(), 1.0, delta=1e-3)
 
+    def test_constructor_required_args(self):
+        with self.assertRaises(TypeError):
+            Color(0.5)
+        with self.assertRaises(TypeError):
+            Color(0.5, 0.2)
+        with self.assertRaises(TypeError):
+            Color(_r=0.5)
+
+        default_clr = Color()
+        self.assertAlmostEqual(default_clr.r(), 0.0)
+        self.assertAlmostEqual(default_clr.a(), 1.0)
+
+        rgb_clr = Color(0.1, 0.2, 0.3)
+        self.assertAlmostEqual(rgb_clr.r(), 0.1)
+        self.assertAlmostEqual(rgb_clr.g(), 0.2)
+        self.assertAlmostEqual(rgb_clr.b(), 0.3)
+        self.assertAlmostEqual(rgb_clr.a(), 1.0)
+
 
 if __name__ == '__main__':
     unittest.main()

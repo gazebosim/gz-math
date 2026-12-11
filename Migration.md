@@ -58,6 +58,29 @@ release will remove the deprecated code.
       [#808](https://github.com/gazebosim/gz-math/issues/808) and
       [#888](https://github.com/gazebosim/gz-math/pull/888).
 
+1. **Python `Color` constructor**
+    + The `_r`, `_g`, and `_b` arguments in the 4-argument `Color` overload are
+      now required, matching the C++ API. Partial calls such as `Color(0.5)` or
+      `Color(0.5, 0.2)` raise `TypeError`. Use `Color()` for the default color,
+      or pass all three RGB values explicitly (for example,
+      `Color(0.1, 0.2, 0.3)`), while `_a` retains its default of `1.0f`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Material.set_to_nearest_density()`**
+    + The `_value` argument is now required, matching the C++ API. Calling
+      `material.set_to_nearest_density()` with no arguments raises `TypeError`.
+      Pass `_value` explicitly, while `_epsilon` retains its default of
+      `std::numeric_limits<double>::max()`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `RotationSpline.interpolate()`**
+    + The `_t` argument (and `_fromIndex` in the 3-argument segment overload)
+      are now required, matching the C++ API. Calls such as `s.interpolate()`
+      or `s.interpolate(_useShortestPath=False)` raise `TypeError`. Pass `_t`
+      (and `_fromIndex` for segment interpolation) explicitly, while
+      `_useShortestPath` retains its default of `true`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
