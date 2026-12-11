@@ -22,6 +22,19 @@ from gz.math7 import Angle, DiffDriveOdometry
 
 class TestDiffDriveOdometry(unittest.TestCase):
 
+    def test_constructor(self):
+        odom_default = DiffDriveOdometry()
+        self.assertFalse(odom_default.initialized())
+
+        odom_pos = DiffDriveOdometry(5)
+        self.assertFalse(odom_pos.initialized())
+
+        odom_kw = DiffDriveOdometry(_windowSize=5)
+        self.assertFalse(odom_kw.initialized())
+
+        with self.assertRaises(TypeError):
+            DiffDriveOdometry(invalid_arg=5)
+
     def test_diff_drive_odometry(self):
         odom = DiffDriveOdometry()
         self.assertEqual(0.0, odom.heading().radian())
