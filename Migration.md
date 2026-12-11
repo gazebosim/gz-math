@@ -39,6 +39,15 @@ release will remove the deprecated code.
       retains its default of `1e-6`. See
       [#834](https://github.com/gazebosim/gz-math/pull/834).
 
+1. **Python `SemanticVersion` constructor**
+    + The `_major` argument in the 5-argument `SemanticVersion` overload is now
+      required, matching the C++ API. Calls omitting `_major` while passing
+      keyword arguments (such as `SemanticVersion(_minor=1)`) now raise
+      `TypeError`. Use `SemanticVersion()` for the default `0.0.0` version, or
+      pass `_major` explicitly (for example, `SemanticVersion(1, _build="build.1")`),
+      while `_minor`, `_patch`, `_prerelease`, and `_build` retain their defaults. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
 1. **Python `Cone` and `Cylinder` constructors**
     + The `_length` and `_radius` arguments (and `_material` in the 4-argument
       overloads) are now required, matching the C++ API. Partial
