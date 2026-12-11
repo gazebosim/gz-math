@@ -50,14 +50,14 @@ void defineMathRotationSpline(py::module &m, const std::string &typestr)
         "Updates a single point in the spline.")
    .def("interpolate",
         py::overload_cast<double, const bool>(&Class::Interpolate),
-        py::arg("_t") = 0, py::arg("_useShortestPath") = true,
+        py::arg("_t"), py::arg("_useShortestPath") = true,
         "Returns an interpolated point based on a parametric "
         "value over the whole series.")
    .def("interpolate",
         py::overload_cast<const unsigned int, const double, const bool>
           (&Class::Interpolate),
-        py::arg("_fromIndex") = 0,
-        py::arg("_t") = 0, py::arg("_useShortestPath") = true,
+        py::arg("_fromIndex"),
+        py::arg("_t"), py::arg("_useShortestPath") = true,
         "Interpolates a single segment of the spline "
         "given a parametric value.")
    .def("auto_calculate", &Class::AutoCalculate,
