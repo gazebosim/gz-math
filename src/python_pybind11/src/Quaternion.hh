@@ -124,11 +124,11 @@ void helpDefineMathQuaternion(py::module &m, const std::string &typestr)
     .def("euler",
          py::overload_cast<>(&Class::Euler, py::const_),
          "Return the rotation in Euler angles")
-    .def("euler_to_quaternion",
+    .def_static("euler_to_quaternion",
          py::overload_cast<const gz::math::Vector3<T>&>(
            &Class::EulerToQuaternion),
          "Convert euler angles to quatern.")
-    .def("euler_to_quaternion",
+    .def_static("euler_to_quaternion",
          py::overload_cast<T, T, T>(&Class::EulerToQuaternion),
          "Convert euler angles to quatern.")
     .def("roll", &Class::Roll, "Get the Euler roll angle in radians")
@@ -182,11 +182,11 @@ void helpDefineMathQuaternion(py::module &m, const std::string &typestr)
     .def("dot",
          &Class::Dot,
          "Dot product")
-    .def("squad",
+    .def_static("squad",
          &Class::Squad,
          "Spherical quadratic interpolation "
          "given the ends and an interpolation parameter between 0 and 1")
-    .def("slerp",
+    .def_static("slerp",
          &Class::Slerp,
          "Spherical linear interpolation between 2 quaternions, "
          " given the ends and an interpolation parameter between 0 and 1")

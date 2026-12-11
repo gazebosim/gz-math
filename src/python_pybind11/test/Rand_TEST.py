@@ -43,6 +43,19 @@ class TestRand(unittest.TestCase):
             self.assertEqual(first[i], Rand.int_uniform(-10, 10))
             self.assertEqual(second[i], Rand.int_uniform(-10, 10))
 
+    def test_static_methods_on_instance(self):
+        inst = Rand()
+        inst.seed(42)
+        self.assertEqual(inst.seed(), 42)
+        d = inst.dbl_uniform(1.0, 2.0)
+        self.assertGreaterEqual(d, 1.0)
+        self.assertLessEqual(d, 2.0)
+        self.assertIsInstance(inst.dbl_normal(0.0, 1.0), float)
+        i = inst.int_uniform(1, 5)
+        self.assertGreaterEqual(i, 1)
+        self.assertLessEqual(i, 5)
+        self.assertIsInstance(inst.int_normal(0, 1), int)
+
 
 if __name__ == '__main__':
     unittest.main()

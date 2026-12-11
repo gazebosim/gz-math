@@ -755,6 +755,23 @@ class TestSphericalCoordinates(unittest.TestCase):
         self.assertTrue(reverse.is_metric())
         self.assertEqual(in_vector, reverse)
 
+    def test_static_methods_on_instance(self):
+        inst = SphericalCoordinates()
+        st = SphericalCoordinates.EARTH_WGS84
+        self.assertEqual(
+            inst.convert("EARTH_WGS84"),
+            SphericalCoordinates.convert("EARTH_WGS84"))
+        self.assertEqual(
+            inst.convert(st),
+            SphericalCoordinates.convert(st))
+        lat_a = Angle(0.66)
+        lon_a = Angle(-2.14)
+        lat_b = Angle(0.67)
+        lon_b = Angle(-2.13)
+        self.assertAlmostEqual(
+            inst.distance_WGS84(lat_a, lon_a, lat_b, lon_b),
+            SphericalCoordinates.distance_WGS84(lat_a, lon_a, lat_b, lon_b))
+
 
 if __name__ == '__main__':
     unittest.main()
