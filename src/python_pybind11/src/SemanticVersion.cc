@@ -45,13 +45,13 @@ void defineMathSemanticVersion(py::module &m, const std::string &typestr)
                     py::buffer_protocol(),
                     py::dynamic_attr())
   .def(py::init<>())
-  .def(py::init<std::string&>())
+  .def(py::init<const std::string&>())
   .def(py::init<const Class&>())
   .def(py::init<const unsigned int, const unsigned int, const unsigned int,
-                std::string&, std::string>(),
-                py::arg("_major") = 0, py::arg("_minor") = 0,
+                const std::string&, const std::string&>(),
+                py::arg("_major"), py::arg("_minor") = 0,
                 py::arg("_patch") = 0, py::arg("_prerelease") = "",
-                py::arg("_prerelease") = "")
+                py::arg("_build") = "")
   .def(py::self != py::self)
   .def(py::self == py::self)
   .def(py::self < py::self)
