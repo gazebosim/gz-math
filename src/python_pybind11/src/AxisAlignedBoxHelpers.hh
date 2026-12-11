@@ -52,7 +52,7 @@ void defineMathAxisAlignedBoxHelpers(
                 pyclass_name.c_str(),
                 py::buffer_protocol(),
                 py::dynamic_attr())
-    .def("ConvertToAxisAlignedBox",
+    .def_static("ConvertToAxisAlignedBox",
         [](const py::object &shape) -> AxisAlignedBox {
             if (py::isinstance<Box<T>>(shape)) {
                 return AxisAlignedBoxHelpers<T>::ConvertToAxisAlignedBox(

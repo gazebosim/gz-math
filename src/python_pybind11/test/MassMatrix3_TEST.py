@@ -870,6 +870,20 @@ class TestMassMatrix(unittest.TestCase):
         self.assertFalse(massMatrix.is_near_positive(-1))
         self.assertFalse(massMatrix.is_positive(-1))
 
+    def test_static_methods_on_instance(self):
+        inst = MassMatrix3d()
+        moments = Vector3d(2.0, 3.0, 4.0)
+        self.assertEqual(
+            inst.valid_moments(moments), MassMatrix3d.valid_moments(moments))
+        self.assertEqual(
+            inst.valid_moments(_moments=moments, _tolerance=0.1),
+            MassMatrix3d.valid_moments(_moments=moments, _tolerance=0.1))
+        self.assertEqual(
+            inst.epsilon(moments), MassMatrix3d.epsilon(moments))
+        self.assertEqual(
+            inst.epsilon(_moments=moments, _tolerance=10.0),
+            MassMatrix3d.epsilon(_moments=moments, _tolerance=10.0))
+
 
 if __name__ == '__main__':
     unittest.main()
