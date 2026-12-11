@@ -493,3 +493,31 @@ TEST(Vector4Test, Data)
 
   EXPECT_EQ(v, v2);
 }
+
+/////////////////////////////////////////////////
+TEST(Vector4Test, LessThanOperator)
+{
+  // The operator must define a strict weak ordering: it can never be
+  // that both a < b and b < a hold at the same time.
+  math::Vector4d vec1(1, 0, 0, 0);
+  math::Vector4d vec2(0, 1, 0, 0);
+
+  EXPECT_TRUE(vec2 < vec1);
+  EXPECT_FALSE(vec1 < vec2);
+
+  // Equal vectors are not less than each other.
+  math::Vector4d vec3(1, 2, 3, 4);
+  EXPECT_FALSE(vec3 < vec3);
+  EXPECT_FALSE(vec3 < math::Vector4d(1, 2, 3, 4));
+  EXPECT_FALSE(math::Vector4d(1, 2, 3, 4) < vec3);
+
+  // Lexicographic ordering: X decides first, then Y, then Z, then W.
+  EXPECT_TRUE(math::Vector4d(1, 2, 3, 4) < math::Vector4d(2, 0, 0, 0));
+  EXPECT_FALSE(math::Vector4d(2, 0, 0, 0) < math::Vector4d(1, 2, 3, 4));
+  EXPECT_TRUE(math::Vector4d(1, 2, 3, 4) < math::Vector4d(1, 3, 0, 0));
+  EXPECT_FALSE(math::Vector4d(1, 3, 0, 0) < math::Vector4d(1, 2, 3, 4));
+  EXPECT_TRUE(math::Vector4d(1, 2, 3, 4) < math::Vector4d(1, 2, 4, 0));
+  EXPECT_FALSE(math::Vector4d(1, 2, 4, 0) < math::Vector4d(1, 2, 3, 4));
+  EXPECT_TRUE(math::Vector4d(1, 2, 3, 4) < math::Vector4d(1, 2, 3, 5));
+  EXPECT_FALSE(math::Vector4d(1, 2, 3, 5) < math::Vector4d(1, 2, 3, 4));
+}
