@@ -129,13 +129,13 @@ void helpDefineMathMatrix4(py::module &m, const std::string &typestr)
     .def("equal",
          &Class::Equal,
          "Equality test operator")
-    .def("look_at",
+    .def_static("look_at",
          &Class::LookAt,
-         // py::arg("_eye") = gz::math::Vector3<T>::Zero,
+         py::arg("_eye"),
          py::arg("_target") = gz::math::Vector3<T>::Zero,
          py::arg("_up") = gz::math::Vector3<T>::UnitZ,
          "Get transform which translates to _eye and rotates the X axis "
-         "so it faces the _target. The rotation is such that Z axis is in the"
+         "so it faces the _target. The rotation is such that Z axis is in the "
          "_up direction, if possible. The coordinate system is right-handed")
     .def("__copy__", [](const Class &self) {
       return Class(self);
