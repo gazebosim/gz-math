@@ -91,6 +91,13 @@ Quaterniond RotationSpline::Interpolate(const unsigned int _fromIndex,
   Quaterniond &a = this->dataPtr->tangents[_fromIndex];
   Quaterniond &b = this->dataPtr->tangents[_fromIndex+1];
 
+  if (p.Dot(q) < 0.0)
+    q = -q;
+  if (p.Dot(a) < 0.0)
+    a = -a;
+  if (q.Dot(b) < 0.0)
+    b = -b;
+
   // NB interpolate to nearest rotation
   return Quaterniond::Squad(_t, p, a, b, q, _useShortestPath);
 }
@@ -108,7 +115,6 @@ void RotationSpline::RecalcTangents()
   //
   // Assume endpoint tangents are parallel with line with neighbour
 
-  unsigned int i;
   bool isClosed;
 
   size_t numPoints = this->dataPtr->points.size();
@@ -119,27 +125,42 @@ void RotationSpline::RecalcTangents()
     return;
   }
 
+  // Align consecutive quaternions to the same hemisphere so Squad does not
+  // wobble when dot(p, q) < 0.
+  std::vector<Quaterniond> alignedPoints(numPoints);
+  alignedPoints[0] = this->dataPtr->points[0];
+  for (size_t i = 1; i < numPoints; ++i)
+  {
+    const Quaterniond &prev = alignedPoints[i - 1];
+    const Quaterniond &curr = this->dataPtr->points[i];
+    alignedPoints[i] = (prev.Dot(curr) < 0.0) ? -curr : curr;
+  }
+
   this->dataPtr->tangents.resize(numPoints);
 
-  if (this->dataPtr->points[0] == this->dataPtr->points[numPoints-1])
+  if (this->dataPtr->points[0] ==
+      this->dataPtr->points[numPoints-1])
     isClosed = true;
   else
     isClosed = false;
 
   Quaterniond invp, part1, part2, preExp;
-  for (i = 0; i < numPoints; ++i)
+  for (size_t i = 0; i < numPoints; ++i)
   {
-    Quaterniond &p = this->dataPtr->points[i];
+    Quaterniond &p = alignedPoints[i];
     invp = p.Inverse();
 
     if (i == 0)
     {
       // special case start
-      part1 = (invp * this->dataPtr->points[i+1]).Log();
+      part1 = (invp * alignedPoints[i+1]).Log();
       if (isClosed)
       {
         // Use numPoints-2 since numPoints-1 == end == start == this one
-        part2 = (invp * this->dataPtr->points[numPoints-2]).Log();
+        Quaterniond prev = alignedPoints[numPoints-2];
+        if (p.Dot(prev) < 0)
+          prev = -prev;
+        part2 = (invp * prev).Log();
       }
       else
       {
@@ -152,18 +173,21 @@ void RotationSpline::RecalcTangents()
       if (isClosed)
       {
         // Wrap to [1] (not [0], this is the same as end == this one)
-        part1 = (invp * this->dataPtr->points[1]).Log();
+        Quaterniond next = alignedPoints[1];
+        if (p.Dot(next) < 0)
+          next = -next;
+        part1 = (invp * next).Log();
       }
       else
       {
         part1 = (invp * p).Log();
       }
-      part2 = (invp * this->dataPtr->points[i-1]).Log();
+      part2 = (invp * alignedPoints[i-1]).Log();
     }
     else
     {
-      part1 = (invp * this->dataPtr->points[i+1]).Log();
-      part2 = (invp * this->dataPtr->points[i-1]).Log();
+      part1 = (invp * alignedPoints[i+1]).Log();
+      part2 = (invp * alignedPoints[i-1]).Log();
     }
 
     preExp = (part1 + part2) * -0.25;
