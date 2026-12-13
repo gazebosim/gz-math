@@ -81,6 +81,32 @@ release will remove the deprecated code.
       `_useShortestPath` retains its default of `true`. See
       [#808](https://github.com/gazebosim/gz-math/issues/808).
 
+1. **Python `Frustum` constructor**
+    + The `_near`, `_far`, `_fov`, and `_aspectRatio` arguments in the
+      5-argument `Frustum` overload are now required, matching the C++ API.
+      Partial calls such as `Frustum(1.0)` or `Frustum(1.0, 10.0)` raise
+      `TypeError`. Use `Frustum()` for the default frustum, or pass all four
+      required arguments explicitly (for example,
+      `Frustum(1.0, 10.0, Angle(1.0), 1.5)`), while `_pose` retains its default
+      of `Pose3d.ZERO`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Inertial.set_mass_matrix()` and `Inertial.set_mass_matrix_rotation()`**
+    + The `_m` argument in `set_mass_matrix()` and the `_q` argument in
+      `set_mass_matrix_rotation()` are now required, matching the C++ API.
+      Calling either method without its first argument raises `TypeError`.
+      Pass `_m` or `_q` explicitly, while `_tolerance` and `_tol` retain their
+      existing defaults. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Plane` constructor**
+    + The `_normal` argument in the 2-argument `Plane` overload is now
+      required, matching the C++ API. Calls such as `Planed(_offset=0.5)` raise
+      `TypeError`. Use `Planed()` for the default plane, or pass `_normal`
+      explicitly (for example, `Planed(Vector3d(0, 0, 1))`), while `_offset`
+      retains its default of `0.0`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
