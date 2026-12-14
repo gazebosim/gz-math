@@ -141,15 +141,15 @@ void defineMathHelpers(py::module &m)
         &gz::math::min<int>,
         "Get the minimum value of vector of values")
    .def("equal",
-        &gz::math::equal<float>,
+        &gz::math::equal<double>,
         py::arg("_a"), py::arg("_b"), py::arg("_epsilon") = 1e-6,
         "check if two values are equal, within a tolerance")
    .def("less_or_near_equal",
-        &gz::math::lessOrNearEqual<float>,
+        &gz::math::lessOrNearEqual<double>,
         py::arg("_a"), py::arg("_b"), py::arg("_epsilon") = 1e-6,
         "Inequality test, within a tolerance")
    .def("greater_or_near_equal",
-        &gz::math::greaterOrNearEqual<float>,
+        &gz::math::greaterOrNearEqual<double>,
         py::arg("_a"), py::arg("_b"), py::arg("_epsilon") = 1e-6,
         "Inequality test, within a tolerance")
    .def("precision",

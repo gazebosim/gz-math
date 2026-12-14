@@ -352,6 +352,18 @@ class TestHelpers(unittest.TestCase):
         self.assertTrue(greater_or_near_equal(1.0, 1.0 + 1e-7))
         self.assertFalse(greater_or_near_equal(1.0, 1.0 + 1e-5))
 
+        self.assertTrue(equal(100.0, 100.0))
+        self.assertTrue(equal(100.0, 100.0 + 1e-7))
+        self.assertFalse(equal(100.0, 100.0 + 1e-5))
+
+        self.assertTrue(less_or_near_equal(100.0, 100.0))
+        self.assertTrue(less_or_near_equal(100.0 + 1e-7, 100.0))
+        self.assertFalse(less_or_near_equal(100.0 + 1e-5, 100.0))
+
+        self.assertTrue(greater_or_near_equal(100.0, 100.0))
+        self.assertTrue(greater_or_near_equal(100.0 - 1e-7, 100.0))
+        self.assertFalse(greater_or_near_equal(100.0 - 1e-5, 100.0))
+
 
 if __name__ == '__main__':
     unittest.main()
