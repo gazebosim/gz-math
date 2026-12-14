@@ -184,10 +184,15 @@ void helpDefineMathQuaternion(py::module &m, const std::string &typestr)
          "Dot product")
     .def_static("squad",
          &Class::Squad,
+         py::arg("_fT"), py::arg("_rkP"), py::arg("_rkA"),
+         py::arg("_rkB"), py::arg("_rkQ"),
+         py::arg("_shortestPath") = false,
          "Spherical quadratic interpolation "
          "given the ends and an interpolation parameter between 0 and 1")
     .def_static("slerp",
          &Class::Slerp,
+         py::arg("_fT"), py::arg("_rkP"), py::arg("_rkQ"),
+         py::arg("_shortestPath") = false,
          "Spherical linear interpolation between 2 quaternions, "
          " given the ends and an interpolation parameter between 0 and 1")
     .def("integrate",

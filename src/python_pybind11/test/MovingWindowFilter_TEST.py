@@ -61,6 +61,16 @@ class TestFilter(unittest.TestCase):
                              3.0*i)
         self.assertAlmostEqual(vector_mwf.value(), vsum / 20.0)
 
+    def test_default_window_size(self):
+        mwf_default = MovingWindowFilterd()
+        self.assertEqual(mwf_default.window_size(), 4)
+        for i in range(6):
+            mwf_default.update(float(i))
+        self.assertAlmostEqual(mwf_default.value(), (2.0 + 3.0 + 4.0 + 5.0) / 4.0)
+
+        mwf_kw = MovingWindowFilterd(_windowSize=2)
+        self.assertEqual(mwf_kw.window_size(), 2)
+
 
 if __name__ == '__main__':
     unittest.main()
