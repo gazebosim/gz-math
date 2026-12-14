@@ -39,10 +39,10 @@ void defineMathFrustum(py::module &m, const std::string &typestr)
    .def(py::init<>())
    .def(py::init<const double, const double, const gz::math::Angle&,
                  const double, const gz::math::Pose3d&>(),
-        py::arg("_near") = 0,
-        py::arg("_far") = 0,
-        py::arg("_fov") = gz::math::Angle(0),
-        py::arg("_aspectRatio") = 0,
+        py::arg("_near"),
+        py::arg("_far"),
+        py::arg("_fov"),
+        py::arg("_aspectRatio"),
         py::arg("_pose") = gz::math::Pose3d::Zero)
    .def(py::init<const Class&>())
    .def("near",

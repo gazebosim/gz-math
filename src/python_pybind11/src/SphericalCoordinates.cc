@@ -58,13 +58,13 @@ void defineMathSphericalCoordinates(py::module &m, const std::string &typestr)
            &Class::GlobalFromLocalVelocity, py::const_),
          "Convert a Cartesian velocity vector in the local frame "
          " to a global Cartesian frame with components East, North, Up")
-    .def("convert",
+    .def_static("convert",
          py::overload_cast<const std::string &>(&Class::Convert),
          "Convert a string to a SurfaceType.")
-    .def("convert",
+    .def_static("convert",
          py::overload_cast<Class::SurfaceType>(&Class::Convert),
          "Convert a SurfaceType to a string.")
-    .def("distance_WGS84",
+    .def_static("distance_WGS84",
          &Class::DistanceWGS84,
          "Get the distance between two points expressed in geographic "
          "latitude and longitude. It assumes that both points are at sea level."

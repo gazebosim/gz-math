@@ -62,7 +62,7 @@ void defineMathInertial(py::module &m, const std::string &typestr)
     .def(py::self - py::self)
     .def("set_mass_matrix",
          &Class::SetMassMatrix,
-         py::arg("_m") = gz::math::MassMatrix3<T>(),
+         py::arg("_m"),
          py::arg("_tolerance") = GZ_MASSMATRIX3_DEFAULT_TOLERANCE<T>,
          "Set the mass and inertia matrix.")
     .def("mass_matrix",
@@ -84,7 +84,7 @@ void defineMathInertial(py::module &m, const std::string &typestr)
          "MOI in the base coordinate frame.")
     .def("set_mass_matrix_rotation",
          &Class::SetMassMatrixRotation,
-         py::arg("_q") = gz::math::Quaternion<T>::Identity,
+         py::arg("_q"),
          py::arg("_tol") = 1e-6,
          "Set the MassMatrix rotation (eigenvectors of inertia matrix) "
          "without affecting the MOI in the base coordinate frame.")

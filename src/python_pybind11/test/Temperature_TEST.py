@@ -125,6 +125,26 @@ class TestTemperature(unittest.TestCase):
         temp = Temperature(55.45)
         self.assertEqual(str(temp), "55.45")
 
+    def test_static_methods_on_instance(self):
+        inst = Temperature()
+        self.assertAlmostEqual(
+            inst.kelvin_to_celsius(0), Temperature.kelvin_to_celsius(0))
+        self.assertAlmostEqual(
+            inst.kelvin_to_fahrenheit(300),
+            Temperature.kelvin_to_fahrenheit(300))
+        self.assertAlmostEqual(
+            inst.celsius_to_fahrenheit(20.0),
+            Temperature.celsius_to_fahrenheit(20.0))
+        self.assertAlmostEqual(
+            inst.celsius_to_kelvin(10.0),
+            Temperature.celsius_to_kelvin(10.0))
+        self.assertAlmostEqual(
+            inst.fahrenheit_to_celsius(-40.0),
+            Temperature.fahrenheit_to_celsius(-40.0))
+        self.assertAlmostEqual(
+            inst.fahrenheit_to_kelvin(60.0),
+            Temperature.fahrenheit_to_kelvin(60.0))
+
 
 if __name__ == '__main__':
     unittest.main()

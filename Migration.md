@@ -51,6 +51,15 @@ release will remove the deprecated code.
       retains its default of `1e-6`. See
       [#834](https://github.com/gazebosim/gz-math/pull/834).
 
+1. **Python `SemanticVersion` constructor**
+    + The `_major` argument in the 5-argument `SemanticVersion` overload is now
+      required, matching the C++ API. Calls omitting `_major` while passing
+      keyword arguments (such as `SemanticVersion(_minor=1)`) now raise
+      `TypeError`. Use `SemanticVersion()` for the default `0.0.0` version, or
+      pass `_major` explicitly (for example, `SemanticVersion(1, _build="build.1")`),
+      while `_minor`, `_patch`, `_prerelease`, and `_build` retain their defaults. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
 1. **Python `Cone` and `Cylinder` constructors**
     + The `_length` and `_radius` arguments (and `_material` in the 4-argument
       overloads) are now required, matching the C++ API. Partial
@@ -60,6 +69,55 @@ release will remove the deprecated code.
       `Quaternion.IDENTITY`. See
       [#808](https://github.com/gazebosim/gz-math/issues/808) and
       [#888](https://github.com/gazebosim/gz-math/pull/888).
+
+1. **Python `Color` constructor**
+    + The `_r`, `_g`, and `_b` arguments in the 4-argument `Color` overload are
+      now required, matching the C++ API. Partial calls such as `Color(0.5)` or
+      `Color(0.5, 0.2)` raise `TypeError`. Use `Color()` for the default color,
+      or pass all three RGB values explicitly (for example,
+      `Color(0.1, 0.2, 0.3)`), while `_a` retains its default of `1.0f`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Material.set_to_nearest_density()`**
+    + The `_value` argument is now required, matching the C++ API. Calling
+      `material.set_to_nearest_density()` with no arguments raises `TypeError`.
+      Pass `_value` explicitly, while `_epsilon` retains its default of
+      `std::numeric_limits<double>::max()`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `RotationSpline.interpolate()`**
+    + The `_t` argument (and `_fromIndex` in the 3-argument segment overload)
+      are now required, matching the C++ API. Calls such as `s.interpolate()`
+      or `s.interpolate(_useShortestPath=False)` raise `TypeError`. Pass `_t`
+      (and `_fromIndex` for segment interpolation) explicitly, while
+      `_useShortestPath` retains its default of `true`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Frustum` constructor**
+    + The `_near`, `_far`, `_fov`, and `_aspectRatio` arguments in the
+      5-argument `Frustum` overload are now required, matching the C++ API.
+      Partial calls such as `Frustum(1.0)` or `Frustum(1.0, 10.0)` raise
+      `TypeError`. Use `Frustum()` for the default frustum, or pass all four
+      required arguments explicitly (for example,
+      `Frustum(1.0, 10.0, Angle(1.0), 1.5)`), while `_pose` retains its default
+      of `Pose3d.ZERO`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Inertial.set_mass_matrix()` and `Inertial.set_mass_matrix_rotation()`**
+    + The `_m` argument in `set_mass_matrix()` and the `_q` argument in
+      `set_mass_matrix_rotation()` are now required, matching the C++ API.
+      Calling either method without its first argument raises `TypeError`.
+      Pass `_m` or `_q` explicitly, while `_tolerance` and `_tol` retain their
+      existing defaults. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
+1. **Python `Plane` constructor**
+    + The `_normal` argument in the 2-argument `Plane` overload is now
+      required, matching the C++ API. Calls such as `Planed(_offset=0.5)` raise
+      `TypeError`. Use `Planed()` for the default plane, or pass `_normal`
+      explicitly (for example, `Planed(Vector3d(0, 0, 1))`), while `_offset`
+      retains its default of `0.0`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
 
 ## Gazebo Math 8.X to 9.X
 

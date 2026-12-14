@@ -58,16 +58,16 @@ void helpDefineMathInterval(py::module &m, const std::string &typestr)
     .def(py::init<T, bool, T, bool>())
     .def(py::self != py::self)
     .def(py::self == py::self)
-    .def("open",
+    .def_static("open",
          &Class::Open,
          "Make an open interval (`_leftValue`, `_rightValue`)")
-    .def("left_closed",
+    .def_static("left_closed",
          &Class::LeftClosed,
          "Make a left-closed interval [`_leftValue`, `_rightValue`)")
-    .def("right_closed",
+    .def_static("right_closed",
          &Class::RightClosed,
          "Make a right-closed interval (`_leftValue`, `_rightValue`]")
-    .def("closed",
+    .def_static("closed",
          &Class::Closed,
          "Make a closed interval [`_leftValue`, `_rightValue`]")
     .def("left_value",

@@ -80,22 +80,22 @@ void defineMathTemperature(py::module &m, const std::string &typestr)
   .def(py::self > py::self)
   .def(py::self >= double())
   .def(py::self >= py::self)
-  .def("kelvin_to_celsius",
+  .def_static("kelvin_to_celsius",
        &Class::KelvinToCelsius,
        "Convert Kelvin to Celsius")
-   .def("kelvin_to_fahrenheit",
+   .def_static("kelvin_to_fahrenheit",
         &Class::KelvinToFahrenheit,
         "Convert Kelvin to Fahrenheit")
-   .def("celsius_to_fahrenheit",
+   .def_static("celsius_to_fahrenheit",
         &Class::CelsiusToFahrenheit,
         "Convert Celsius to Fahrenheit")
-   .def("celsius_to_kelvin",
+   .def_static("celsius_to_kelvin",
         &Class::CelsiusToKelvin,
         "Convert Celsius to Kelvin")
-   .def("fahrenheit_to_celsius",
+   .def_static("fahrenheit_to_celsius",
         &Class::FahrenheitToCelsius,
         "Convert Fahrenheit to Celsius")
-   .def("fahrenheit_to_kelvin",
+   .def_static("fahrenheit_to_kelvin",
         &Class::FahrenheitToKelvin,
         "Convert Fahrenheit to Kelvin")
    .def("kelvin",
