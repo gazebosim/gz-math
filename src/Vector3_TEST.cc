@@ -589,3 +589,29 @@ TEST(Vector3Test, Data)
 
   EXPECT_EQ(v, v2);
 }
+
+/////////////////////////////////////////////////
+TEST(Vector3dTest, LessThanOperator)
+{
+  // The operator must define a strict weak ordering: it can never be
+  // that both a < b and b < a hold at the same time.
+  math::Vector3d vec1(1, 0, 0);
+  math::Vector3d vec2(0, 1, 0);
+
+  EXPECT_TRUE(vec2 < vec1);
+  EXPECT_FALSE(vec1 < vec2);
+
+  // Equal vectors are not less than each other.
+  math::Vector3d vec3(1, 2, 3);
+  EXPECT_FALSE(vec3 < vec3);
+  EXPECT_FALSE(vec3 < math::Vector3d(1, 2, 3));
+  EXPECT_FALSE(math::Vector3d(1, 2, 3) < vec3);
+
+  // Lexicographic ordering: X decides first, then Y, then Z.
+  EXPECT_TRUE(math::Vector3d(1, 2, 3) < math::Vector3d(2, 0, 0));
+  EXPECT_FALSE(math::Vector3d(2, 0, 0) < math::Vector3d(1, 2, 3));
+  EXPECT_TRUE(math::Vector3d(1, 2, 3) < math::Vector3d(1, 3, 0));
+  EXPECT_FALSE(math::Vector3d(1, 3, 0) < math::Vector3d(1, 2, 3));
+  EXPECT_TRUE(math::Vector3d(1, 2, 3) < math::Vector3d(1, 2, 4));
+  EXPECT_FALSE(math::Vector3d(1, 2, 4) < math::Vector3d(1, 2, 3));
+}
