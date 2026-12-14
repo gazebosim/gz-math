@@ -529,13 +529,19 @@ namespace gz::math
       return _out;
     }
 
-    /// \brief Less than operator.
+    /// \brief Less than operator. Compares this vector to the given
+    /// vector lexicographically, first by X(), then by Y(), so that the
+    /// operator defines a strict weak ordering.
+    /// Note that this comparison is exact, while operator== uses
+    /// a 1e-6 tolerance, so `a == b` and `a < b` can both be
+    /// true (for example, (0, 0) and (0.0000001, 0)).
     /// \param[in] _pt Vector to compare.
-    /// \return True if this vector's first or second value is less than
-    /// the given vector's first or second value.
+    /// \return True if this vector is lexicographically less than the
+    /// given vector.
     public: bool operator<(const Vector2<T> &_pt) const
     {
-      return this->data[0] < _pt[0] || this->data[1] < _pt[1];
+      return std::lexicographical_compare(
+          this->data, this->data + 2, _pt.data, _pt.data + 2);
     }
 
     /// \brief Stream extraction operator
