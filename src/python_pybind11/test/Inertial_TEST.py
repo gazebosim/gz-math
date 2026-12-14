@@ -598,5 +598,21 @@ class TestInertial(unittest.TestCase):
         self.assertTrue((i1 - i2).mass_matrix().is_valid())
         self.assertTrue((i2 - i1).mass_matrix().is_valid())
 
+    def test_required_arguments(self):
+        inertial = Inertiald()
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix()
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix(_tolerance=1e-6)
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix_rotation()
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix_rotation(_tol=1e-6)
+
+        m = MassMatrix3d(1.0, Vector3d(1.0, 1.0, 1.0), Vector3d.ZERO)
+        self.assertTrue(inertial.set_mass_matrix(m))
+        self.assertTrue(inertial.set_mass_matrix_rotation(Quaterniond.IDENTITY))
+
+
 if __name__ == '__main__':
     unittest.main()

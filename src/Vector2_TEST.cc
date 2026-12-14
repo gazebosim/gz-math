@@ -489,3 +489,27 @@ TEST(Vector2Test, Data)
 
   EXPECT_EQ(v, v2);
 }
+
+/////////////////////////////////////////////////
+TEST(Vector2Test, LessThanOperator)
+{
+  // The operator must define a strict weak ordering: it can never be
+  // that both a < b and b < a hold at the same time.
+  math::Vector2d vec1(1, 0);
+  math::Vector2d vec2(0, 1);
+
+  EXPECT_TRUE(vec2 < vec1);
+  EXPECT_FALSE(vec1 < vec2);
+
+  // Equal vectors are not less than each other.
+  math::Vector2d vec3(1, 2);
+  EXPECT_FALSE(vec3 < vec3);
+  EXPECT_FALSE(vec3 < math::Vector2d(1, 2));
+  EXPECT_FALSE(math::Vector2d(1, 2) < vec3);
+
+  // Lexicographic ordering: X decides first, then Y.
+  EXPECT_TRUE(math::Vector2d(1, 2) < math::Vector2d(2, 0));
+  EXPECT_FALSE(math::Vector2d(2, 0) < math::Vector2d(1, 2));
+  EXPECT_TRUE(math::Vector2d(1, 2) < math::Vector2d(1, 3));
+  EXPECT_FALSE(math::Vector2d(1, 3) < math::Vector2d(1, 2));
+}
