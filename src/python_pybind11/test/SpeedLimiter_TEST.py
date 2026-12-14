@@ -16,7 +16,7 @@ import math
 import unittest
 from datetime import timedelta
 
-from gz.math import SpeedLimiter
+from gz.math7 import SpeedLimiter
 
 
 class TestSpeedLimiter(unittest.TestCase):
