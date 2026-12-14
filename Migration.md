@@ -119,6 +119,19 @@ release will remove the deprecated code.
       retains its default of `0.0`. See
       [#808](https://github.com/gazebosim/gz-math/issues/808).
 
+1. **Python `MassMatrix3` methods**
+    + Required arguments in `set_from_box()`, `set_from_cone_z()`,
+      `set_from_cylinder_z()`, and `equivalent_box()` no longer have Python
+      default values, matching the C++ API. The 3-argument current-mass
+      overloads of `set_from_cone_z()` and `set_from_cylinder_z()` also require
+      `_rot`, while the other overloads of `set_from_box()`, `set_from_cone_z()`,
+      and `set_from_cylinder_z()` retain the default of `Quaternion.IDENTITY`
+      for `_rot`, and `equivalent_box()` retains the default of `1e-6` for
+      `_tol`. Additionally, `MassMatrix3.valid_moments()` now defaults
+      `_tolerance` to `GZ_MASSMATRIX3_DEFAULT_TOLERANCE` (`10`) instead of
+      `0.1`, matching C++ `MassMatrix3::ValidMoments()`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
