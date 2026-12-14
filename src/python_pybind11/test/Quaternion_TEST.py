@@ -546,6 +546,16 @@ class TestQuaternion(unittest.TestCase):
             inst.squad(0.5, q1, q1, q2, q2, True),
             Quaterniond.squad(0.5, q1, q1, q2, q2, True))
 
+    def test_slerp_squad_default_shortest_path(self):
+        q1 = Quaterniond(0.1, 0.2, 0.3)
+        q2 = Quaterniond(0.4, 0.5, 0.6)
+        self.assertEqual(
+            Quaterniond.slerp(0.5, q1, q2),
+            Quaterniond.slerp(0.5, q1, q2, False))
+        self.assertEqual(
+            Quaterniond.squad(0.5, q1, q1, q2, q2),
+            Quaterniond.squad(0.5, q1, q1, q2, q2, False))
+
 
 if __name__ == '__main__':
     unittest.main()
