@@ -31,6 +31,18 @@ release will remove the deprecated code.
       for example `Matrix4d.look_at(eye, Vector3d.ZERO)`. See
       [#883](https://github.com/gazebosim/gz-math/issues/883).
 
+1. **`Vector2::operator<`, `Vector3::operator<`, `Vector4::operator<`**
+    + `operator<` now compares vectors lexicographically (X, then Y, then Z,
+      then W), defining a strict weak ordering. Previously it returned true
+      when *any* component was smaller, so both `a < b` and `b < a` could be
+      true (for example, `Vector3d(1, 0, 0)` and `Vector3d(0, 1, 0)`).
+      Ordered containers such as `std::set` or `std::map` keyed by vectors
+      may now order or deduplicate entries differently. Note that
+      `operator<` is exact, while `operator==` uses a tolerance (1e-6 for
+      `Vector2`/`Vector4`, 1e-3 for `Vector3`), so `a == b` and `a < b` can
+      both be true. See
+      [#244](https://github.com/gazebosim/gz-math/issues/244).
+
 1. **Python `Plane.intersection()`**
     + The point and gradient arguments are now required, matching the C++ API.
       Calls such as `plane.intersection()` or `plane.intersection(point)`
