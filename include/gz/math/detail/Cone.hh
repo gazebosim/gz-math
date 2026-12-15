@@ -178,11 +178,10 @@ T Cone<T>::VolumeBelow(const Plane<T> &_plane) const
   {
     if (std::abs(nz) < 1e-30)
       return (d >= 0) ? this->Volume() : 0;
-    auto zCut = std::clamp(d / nz, -halfLen, halfLen);
-    // Distance from apex u = halfLen - z: [uCut, L] if nz > 0, [0, uCut] if < 0
-    auto uCut = halfLen - zCut;
-    auto uLo = (nz > 0) ? uCut : static_cast<T>(0);
-    auto uHi = (nz > 0) ? L : uCut;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    // Distance from apex u = halfLen - z maps [zLo, zHi] to [uLo, uHi].
+    auto uLo = halfLen - zHi;
+    auto uHi = halfLen - zLo;
     auto du = uHi - uLo;
     return GZ_PI * R * R / (3 * L * L)
       * du * (uHi * uHi + uHi * uLo + uLo * uLo);
@@ -257,10 +256,9 @@ std::optional<Vector3<T>>
     if (std::abs(nz) < 1e-30)
       return (d >= 0) ? std::optional(this->Centroid()) : std::nullopt;
 
-    auto zCut = std::clamp(d / nz, -halfLen, halfLen);
-    auto uCut = halfLen - zCut;
-    auto uLo = (nz > 0) ? uCut : static_cast<T>(0);
-    auto uHi = (nz > 0) ? L : uCut;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    auto uLo = halfLen - zHi;
+    auto uHi = halfLen - zLo;
     if (uHi <= uLo)
       return std::nullopt;
 

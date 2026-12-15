@@ -171,9 +171,8 @@ T Cylinder<T>::VolumeBelow(const Plane<T> &_plane) const
   {
     if (std::abs(nz) < 1e-30)
       return (d >= 0) ? this->Volume() : 0;
-    auto zCut = std::clamp(d / nz, -halfLen, halfLen);
-    auto h = (nz > 0) ? (zCut + halfLen) : (halfLen - zCut);
-    return fullArea * h;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    return fullArea * (zHi - zLo);
   }
 
   // Vertical plane (no axial component)
@@ -238,9 +237,7 @@ std::optional<Vector3<T>>
     {
       return (d >= 0) ? std::optional(this->Centroid()) : std::nullopt;
     }
-    auto zCut = std::clamp(d / nz, -halfLen, halfLen);
-    auto zLo = (nz > 0) ? -halfLen : zCut;
-    auto zHi = (nz > 0) ? zCut : halfLen;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
     if (zHi <= zLo)
       return std::nullopt;
     auto cz = (zLo + zHi) / 2;
