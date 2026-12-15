@@ -341,6 +341,29 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(0, round_up_multiple(0, -2))
         self.assertEqual(-2, round_up_multiple(-2, -2))
 
+    def test_near_equal_default_epsilon(self):
+        self.assertTrue(equal(1.0, 1.0 + 1e-7))
+        self.assertFalse(equal(1.0, 1.0 + 1e-5))
+        self.assertTrue(equal(_a=1.0, _b=1.0 + 1e-5, _epsilon=1e-4))
+
+        self.assertTrue(less_or_near_equal(1.0 + 1e-7, 1.0))
+        self.assertFalse(less_or_near_equal(1.0 + 1e-5, 1.0))
+
+        self.assertTrue(greater_or_near_equal(1.0, 1.0 + 1e-7))
+        self.assertFalse(greater_or_near_equal(1.0, 1.0 + 1e-5))
+
+        self.assertTrue(equal(100.0, 100.0))
+        self.assertTrue(equal(100.0, 100.0 + 1e-7))
+        self.assertFalse(equal(100.0, 100.0 + 1e-5))
+
+        self.assertTrue(less_or_near_equal(100.0, 100.0))
+        self.assertTrue(less_or_near_equal(100.0 + 1e-7, 100.0))
+        self.assertFalse(less_or_near_equal(100.0 + 1e-5, 100.0))
+
+        self.assertTrue(greater_or_near_equal(100.0, 100.0))
+        self.assertTrue(greater_or_near_equal(100.0 - 1e-7, 100.0))
+        self.assertFalse(greater_or_near_equal(100.0 - 1e-5, 100.0))
+
 
 if __name__ == '__main__':
     unittest.main()

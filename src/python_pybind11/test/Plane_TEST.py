@@ -168,6 +168,14 @@ class TestPlane(unittest.TestCase):
         intersect2 = planeBounded.intersection(Vector3d(20, 20, 0), Vector3d(0, 0, 1))
         self.assertFalse(intersect2 is not None)
 
+    def test_constructor_required_args(self):
+        with self.assertRaises(TypeError):
+            Planed(_offset=0.5)
+
+        plane = Planed(Vector3d(0, 0, 1))
+        self.assertEqual(plane.normal(), Vector3d(0, 0, 1))
+        self.assertEqual(plane.offset(), 0.0)
+
 
 if __name__ == '__main__':
     unittest.main()
