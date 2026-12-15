@@ -515,8 +515,6 @@ class TestMatrix4(unittest.TestCase):
                                Vector3d(0, 1, 1)).pose(),
                                Pose3d(1, 1, 1, math.pi/4, 0, math.pi))
 
-<<<<<<< HEAD
-=======
         # Static method called on an instance
         expected = Matrix4d.look_at(Vector3d.ONE, Vector3d(0, 1, 1))
         self.assertEqual(Matrix4d().look_at(Vector3d.ONE, Vector3d(0, 1, 1)),
@@ -532,10 +530,6 @@ class TestMatrix4(unittest.TestCase):
         self.assertEqual(Matrix4d.look_at(Vector3d.ONE),
                          Matrix4d.look_at(Vector3d.ONE, Vector3d.ZERO))
 
-    def test_buffer(self):
-        numpy_helpers.test_matrix(self, 4, Matrix4d)
-        numpy_helpers.test_matrix(self, 4, Matrix4f)
->>>>>>> 985247f (Bind Matrix4.look_at with def_static, keeping _target default (#898))
 
 if __name__ == '__main__':
     unittest.main()
