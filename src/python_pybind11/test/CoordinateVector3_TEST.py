@@ -342,5 +342,16 @@ class TestCoordinateVector3(unittest.TestCase):
         v = CoordinateVector3.spherical(Angle(0.1234), Angle(1.234), 2.3456)
         self.assertEqual(str(v), "7.0703° 70.703° 2.3456")
 
+    def test_static_methods_on_instance(self):
+        inst = CoordinateVector3()
+        self.assertEqual(
+            inst.metric(1, 2, 3), CoordinateVector3.metric(1, 2, 3))
+        self.assertEqual(
+            inst.metric(Vector3d(1, 2, 3)),
+            CoordinateVector3.metric(Vector3d(1, 2, 3)))
+        self.assertEqual(
+            inst.spherical(Angle(1), Angle(2), 3),
+            CoordinateVector3.spherical(Angle(1), Angle(2), 3))
+
 if __name__ == '__main__':
     unittest.main()

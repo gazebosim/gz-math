@@ -65,6 +65,20 @@ class TestCylinder(unittest.TestCase):
                               Quaterniond(0.1, 0.2, 0.3))
         self.assertEqual(cylinder, cylinder2)
 
+        # Length, radius, and mat constructor (default _rotOffset)
+        cylinder = Cylinderd(1.0, 2.0, Material(gz.math.MaterialType.WOOD))
+        self.assertEqual(1.0, cylinder.length())
+        self.assertEqual(2.0, cylinder.radius())
+        self.assertEqual(Quaterniond.IDENTITY, cylinder.rotational_offset())
+        self.assertEqual(Material(gz.math.MaterialType.WOOD), cylinder.mat())
+
+        # Partial constructor arguments should raise TypeError
+        with self.assertRaises(TypeError):
+            Cylinderd(1.0)
+
+        with self.assertRaises(TypeError):
+            Cylinderd(_length=1.0)
+
     def test_mutators(self):
         cylinder = Cylinderd()
         self.assertEqual(0.0, cylinder.length())

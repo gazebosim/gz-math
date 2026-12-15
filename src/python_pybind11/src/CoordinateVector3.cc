@@ -52,13 +52,13 @@ void defineMathCoordinateVector3(py::module &m, const std::string &typestr)
                     py::dynamic_attr())
     .def(py::init<>())
     .def(py::init<const Class&>())
-    .def("metric",
+    .def_static("metric",
          py::overload_cast<const gz::math::Vector3d &>(&Class::Metric),
         "Constructor for metric values.")
-    .def("metric",
+    .def_static("metric",
          py::overload_cast<double, double, double>(&Class::Metric),
         "Constructor for metric values.")
-    .def("spherical", &Class::Spherical,
+    .def_static("spherical", &Class::Spherical,
          "Constructor for spherical values.")
     .def("set_metric",
          py::overload_cast<const gz::math::Vector3d &>(&Class::SetMetric),

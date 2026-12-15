@@ -95,32 +95,32 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        py::overload_cast<const Material&, const gz::math::Vector3<T>&,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromBox),
-       py::arg("_mat") = gz::math::Material(),
-       py::arg("_size") = gz::math::Vector3<T>::Zero,
+       py::arg("_mat"),
+       py::arg("_size"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent box.")
   .def("set_from_box",
        py::overload_cast<const T, const gz::math::Vector3<T>&,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromBox),
-       py::arg("_mass") = 0,
-       py::arg("_size") = gz::math::Vector3<T>::Zero,
+       py::arg("_mass"),
+       py::arg("_size"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent box.")
   .def("set_from_box",
        py::overload_cast<const gz::math::Vector3<T>&,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromBox),
-       py::arg("_size") = gz::math::Vector3<T>::Zero,
+       py::arg("_size"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent box.")
   .def("set_from_cone_z",
        py::overload_cast<const Material&, const T, const T,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromConeZ),
-       py::arg("_mat") = gz::math::Material(),
-       py::arg("_length") = 0,
-       py::arg("_radius") = 0,
+       py::arg("_mat"),
+       py::arg("_length"),
+       py::arg("_radius"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent "
        "cone aligned with Z axis.")
@@ -128,9 +128,9 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        py::overload_cast<const T, const T, const T,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromConeZ),
-       py::arg("_mass") = 0,
-       py::arg("_length") = 0,
-       py::arg("_radius") = 0,
+       py::arg("_mass"),
+       py::arg("_length"),
+       py::arg("_radius"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent "
        "cone aligned with Z axis.")
@@ -138,18 +138,18 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        py::overload_cast<const T, const T,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromConeZ),
-       py::arg("_length") = 0,
-       py::arg("_radius") = 0,
-       py::arg("_rot") = gz::math::Quaternion<T>::Identity,
+       py::arg("_length"),
+       py::arg("_radius"),
+       py::arg("_rot"),
        "Set inertial properties based on a Material and equivalent "
        "cone aligned with Z axis.")
   .def("set_from_cylinder_z",
        py::overload_cast<const Material&, const T, const T,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromCylinderZ),
-       py::arg("_mat") = gz::math::Material(),
-       py::arg("_length") = 0,
-       py::arg("_radius") = 0,
+       py::arg("_mat"),
+       py::arg("_length"),
+       py::arg("_radius"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent "
        "cylinder aligned with Z axis.")
@@ -157,9 +157,9 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        py::overload_cast<const T, const T, const T,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromCylinderZ),
-       py::arg("_mass") = 0,
-       py::arg("_length") = 0,
-       py::arg("_radius") = 0,
+       py::arg("_mass"),
+       py::arg("_length"),
+       py::arg("_radius"),
        py::arg("_rot") = gz::math::Quaternion<T>::Identity,
        "Set inertial properties based on a Material and equivalent "
        "cylinder aligned with Z axis.")
@@ -167,9 +167,9 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        py::overload_cast<const T, const T,
                          const gz::math::Quaternion<T>&>
                          (&Class::SetFromCylinderZ),
-       py::arg("_length") = 0,
-       py::arg("_radius") = 0,
-       py::arg("_rot") = gz::math::Quaternion<T>::Identity,
+       py::arg("_length"),
+       py::arg("_radius"),
+       py::arg("_rot"),
        "Set inertial properties based on a Material and equivalent "
        "cylinder aligned with Z axis.")
   .def("set_from_sphere",
@@ -188,8 +188,8 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        "using the current mass value.")
   .def("equivalent_box",
        &Class::EquivalentBox,
-       py::arg("_size") = gz::math::Vector3<T>::Zero,
-       py::arg("_rot") = gz::math::Quaternion<T>::Identity,
+       py::arg("_size"),
+       py::arg("_rot"),
        py::arg("_tol") = 1e-6,
        "Get dimensions and rotation offset of uniform box "
        "with equivalent mass and moment of inertia.")
@@ -201,18 +201,20 @@ void helpDefineMathMassMatrix3(py::module &m, const std::string &typestr)
        &Class::PrincipalMoments,
        py::arg("_tol") = 1e-6,
        "Compute principal moments of inertia.")
-  .def("valid_moments",
+  .def_static("valid_moments",
        &Class::ValidMoments,
-       py::arg("_tolerance") = 0.1,
+       py::arg("_moments"),
+       py::arg("_tolerance") = GZ_MASSMATRIX3_DEFAULT_TOLERANCE<T>,
        "Verify that principal moments are positive")
   .def("is_valid",
        &Class::IsValid,
        py::arg("_tolerance") = GZ_MASSMATRIX3_DEFAULT_TOLERANCE<T>,
        "Verify that inertia values are positive semi-definite "
        "and satisfy the triangle inequality.")
-  .def("epsilon",
+  .def_static("epsilon",
        py::overload_cast<const gz::math::Vector3<T>&, const T>
         (&Class::Epsilon),
+       py::arg("_moments"),
        py::arg("_tolerance") = GZ_MASSMATRIX3_DEFAULT_TOLERANCE<T>,
        "Get an epsilon value that represents the amount of "
        "acceptable error in a MassMatrix3. The epsilon value "

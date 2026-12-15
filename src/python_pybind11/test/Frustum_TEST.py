@@ -599,6 +599,21 @@ class TestFrustrum(unittest.TestCase):
         self.assertTrue(frustum.contains(
             AxisAlignedBox(Vector3d(-10, -10, 1.95), Vector3d(10, 10, 2.05))))
 
+    def test_constructor_required_args(self):
+        with self.assertRaises(TypeError):
+            Frustum(1.0)
+        with self.assertRaises(TypeError):
+            Frustum(1.0, 10.0)
+        with self.assertRaises(TypeError):
+            Frustum(1.0, 10.0, Angle(1.0))
+
+        frustum = Frustum(1.0, 10.0, Angle(1.0), 1.5)
+        self.assertEqual(frustum.near(), 1.0)
+        self.assertEqual(frustum.far(), 10.0)
+        self.assertEqual(frustum.fov(), Angle(1.0))
+        self.assertEqual(frustum.aspect_ratio(), 1.5)
+        self.assertEqual(frustum.pose(), Pose3d.ZERO)
+
 
 if __name__ == '__main__':
     unittest.main()

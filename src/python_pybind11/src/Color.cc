@@ -47,8 +47,8 @@ void defineMathColor(py::module &m, const std::string &typestr)
   .def(py::init<>())
   .def(py::init<const Class&>())
   .def(py::init<const float, const float, const float, const float>(),
-       py::arg("_r") = 0.0, py::arg("_g") = 0.0,
-       py::arg("_b") = 0.0, py::arg("_a") = 1.0f)
+       py::arg("_r"), py::arg("_g"),
+       py::arg("_b"), py::arg("_a") = 1.0f)
   .def(py::self + py::self)
   .def(py::self += py::self)
   .def(py::self + float())

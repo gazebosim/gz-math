@@ -187,6 +187,11 @@ class TestVector3(unittest.TestCase):
         norm = Vector3d.normal(vec1, vec2, vec3)
         self.assertEqual(norm, Vector3d(0, 0, -1))
 
+        # normal is a static method, so calling it on an instance must not
+        # bind the instance as the first vertex.
+        inst = Vector3d(9, 9, 9)
+        self.assertEqual(inst.normal(vec1, vec2, vec3), norm)
+
     def test_perpendicular(self):
         vec1 = Vector3d(1, 1, 0)
         vec2 = Vector3d(0, 1, 1)

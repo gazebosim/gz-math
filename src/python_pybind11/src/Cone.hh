@@ -55,15 +55,15 @@ void defineMathCone(py::module &m, const std::string &typestr)
     .def(py::init<>())
     .def(py::init<const T, const T,
                   const gz::math::Quaternion<T>&>(),
-         py::arg("_length") = 0,
-         py::arg("_radius") = 0,
+         py::arg("_length"),
+         py::arg("_radius"),
          py::arg("_rotOffset") = gz::math::Quaternion<T>::Identity)
     .def(py::init<const T, const T,
                   const gz::math::Material&,
                   const gz::math::Quaternion<T>&>(),
-         py::arg("_length") = 0,
-         py::arg("_radius") = 0,
-         py::arg("_material") = gz::math::Material(),
+         py::arg("_length"),
+         py::arg("_radius"),
+         py::arg("_material"),
          py::arg("_rotOffset") = gz::math::Quaternion<T>::Identity)
     .def(py::self == py::self)
     .def("radius",

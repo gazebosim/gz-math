@@ -205,7 +205,10 @@ T Cone<T>::VolumeBelow(const Plane<T> &_plane) const
     if (zk > -halfLen && zk < halfLen)
       bounds[nBounds++] = zk;
   }
-  std::sort(bounds.begin(), bounds.begin() + nBounds);
+  // Sort the whole array. Unused slots hold halfLen, which is never smaller
+  // than a kink, so the first nBounds entries stay correct. A fixed range
+  // also avoids a GCC -Warray-bounds false positive.
+  std::sort(bounds.begin(), bounds.end());
 
   // Integrate using GL quadrature on each sub-interval
   auto integrand = [R, L, halfLen, nxy, nz, d](T z) -> T {
@@ -283,7 +286,10 @@ std::optional<Vector3<T>>
     if (zk > -halfLen && zk < halfLen)
       bounds[nBounds++] = zk;
   }
-  std::sort(bounds.begin(), bounds.begin() + nBounds);
+  // Sort the whole array. Unused slots hold halfLen, which is never smaller
+  // than a kink, so the first nBounds entries stay correct. A fixed range
+  // also avoids a GCC -Warray-bounds false positive.
+  std::sort(bounds.begin(), bounds.end());
 
   // 2D normal direction for radial moments
   auto nhat_x = (nxy > 1e-30) ? nx / nxy : static_cast<T>(0);

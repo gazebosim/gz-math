@@ -92,7 +92,7 @@ void helpDefineMathVector3(py::module &m, const std::string &typestr)
     .def("perpendicular",
          &Class::Perpendicular,
          "Return a vector that is perpendicular to this one.")
-    .def("normal", &Class::Normal, "Get a normal vector to a triangle")
+    .def_static("normal", &Class::Normal, "Get a normal vector to a triangle")
     .def("dist_to_line",
          &Class::DistToLine,
          "Get distance to an infinite line defined by 2 points.")

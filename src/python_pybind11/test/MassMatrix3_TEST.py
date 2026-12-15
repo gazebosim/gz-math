@@ -870,6 +870,89 @@ class TestMassMatrix(unittest.TestCase):
         self.assertFalse(massMatrix.is_near_positive(-1))
         self.assertFalse(massMatrix.is_positive(-1))
 
+    def test_static_methods_on_instance(self):
+        inst = MassMatrix3d()
+        moments = Vector3d(2.0, 3.0, 4.0)
+        self.assertEqual(
+            inst.valid_moments(moments), MassMatrix3d.valid_moments(moments))
+        self.assertEqual(
+            inst.valid_moments(_moments=moments, _tolerance=0.1),
+            MassMatrix3d.valid_moments(_moments=moments, _tolerance=0.1))
+        self.assertEqual(
+            inst.epsilon(moments), MassMatrix3d.epsilon(moments))
+        self.assertEqual(
+            inst.epsilon(_moments=moments, _tolerance=10.0),
+            MassMatrix3d.epsilon(_moments=moments, _tolerance=10.0))
+
+    def test_required_and_default_arguments(self):
+        m = MassMatrix3d()
+        mat = Material(1000.0)
+        size = Vector3d(1.0, 2.0, 3.0)
+        rot = Quaterniond.IDENTITY
+
+        # set_from_box requires _size (and _mat or _mass for 3-arg overloads);
+        # _rot retains its default of Quaternion.IDENTITY.
+        with self.assertRaises(TypeError):
+            m.set_from_box()
+        with self.assertRaises(TypeError):
+            m.set_from_box(mat)
+        with self.assertRaises(TypeError):
+            m.set_from_box(1.0)
+        self.assertTrue(m.set_from_box(1.0, size))
+        self.assertTrue(m.set_from_box(mat, size))
+        self.assertTrue(m.set_from_box(size))
+
+        # set_from_cone_z requires _length and _radius (plus _mat or _mass for
+        # 4-arg overloads; the 3-arg current-mass overload also requires _rot).
+        with self.assertRaises(TypeError):
+            m.set_from_cone_z()
+        with self.assertRaises(TypeError):
+            m.set_from_cone_z(mat)
+        with self.assertRaises(TypeError):
+            m.set_from_cone_z(mat, 1.0)
+        with self.assertRaises(TypeError):
+            m.set_from_cone_z(1.0)
+        with self.assertRaises(TypeError):
+            m.set_from_cone_z(1.0, 0.5)
+        self.assertTrue(m.set_from_cone_z(1.0, 1.0, 0.5))
+        self.assertTrue(m.set_from_cone_z(mat, 1.0, 0.5))
+        self.assertTrue(m.set_from_cone_z(1.0, 0.5, rot))
+
+        # set_from_cylinder_z requires _length and _radius (plus _mat or _mass
+        # for 4-arg overloads; the 3-arg current-mass overload also requires
+        # _rot).
+        with self.assertRaises(TypeError):
+            m.set_from_cylinder_z()
+        with self.assertRaises(TypeError):
+            m.set_from_cylinder_z(mat)
+        with self.assertRaises(TypeError):
+            m.set_from_cylinder_z(mat, 1.0)
+        with self.assertRaises(TypeError):
+            m.set_from_cylinder_z(1.0)
+        with self.assertRaises(TypeError):
+            m.set_from_cylinder_z(1.0, 0.5)
+        self.assertTrue(m.set_from_cylinder_z(1.0, 1.0, 0.5))
+        self.assertTrue(m.set_from_cylinder_z(mat, 1.0, 0.5))
+        self.assertTrue(m.set_from_cylinder_z(1.0, 0.5, rot))
+
+        # equivalent_box requires output _size and _rot; _tol defaults to 1e-6.
+        with self.assertRaises(TypeError):
+            m.equivalent_box()
+        with self.assertRaises(TypeError):
+            m.equivalent_box(size)
+        out_size = Vector3d()
+        out_rot = Quaterniond()
+        self.assertTrue(m.equivalent_box(out_size, out_rot))
+
+        # valid_moments defaults _tolerance to GZ_MASSMATRIX3_DEFAULT_TOLERANCE
+        # (10), matching C++ MassMatrix3::ValidMoments and is_valid().
+        boundary_moments = Vector3d(1.0, 1.0, 2.0 + 4.0 * sys.float_info.epsilon)
+        self.assertFalse(MassMatrix3d.valid_moments(boundary_moments, 0.1))
+        self.assertTrue(MassMatrix3d.valid_moments(boundary_moments, 10.0))
+        self.assertTrue(MassMatrix3d.valid_moments(boundary_moments))
+        self.assertTrue(
+            MassMatrix3d(1.0, boundary_moments, Vector3d.ZERO).is_valid())
+
 
 if __name__ == '__main__':
     unittest.main()
