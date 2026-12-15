@@ -107,6 +107,12 @@ class TestMaterial(unittest.TestCase):
         self.assertEqual(gz.math.MaterialType.TUNGSTEN, material.type())
         self.assertAlmostEqual(19300, material.density())
 
+    def test_static_methods_on_instance(self):
+        inst = gz.math.Material()
+        self.assertEqual(
+            dict(inst.predefined().items()),
+            dict(gz.math.Material.predefined().items()))
+
 
 if __name__ == '__main__':
     unittest.main()

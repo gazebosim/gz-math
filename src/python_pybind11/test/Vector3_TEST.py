@@ -187,6 +187,10 @@ class TestVector3(unittest.TestCase):
         norm = Vector3d.normal(vec1, vec2, vec3)
         self.assertEqual(norm, Vector3d(0, 0, -1))
 
+        # On this stable branch normal stays bound as an instance method, so
+        # vec1.normal(vec2, vec3) keeps working and uses vec1 as _v1.
+        self.assertEqual(vec1.normal(vec2, vec3), norm)
+
     def test_perpendicular(self):
         vec1 = Vector3d(1, 1, 0)
         vec2 = Vector3d(0, 1, 1)

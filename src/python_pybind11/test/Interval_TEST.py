@@ -146,6 +146,15 @@ class TestInterval(unittest.TestCase):
         self.assertTrue(closedInterval.intersects(Intervald.left_closed(1., 2.)))
         self.assertTrue(closedInterval.intersects(Intervald.right_closed(-1., 0.)))
 
+    def test_static_methods_on_instance(self):
+        inst = Intervald()
+        self.assertEqual(inst.open(0., 1.), Intervald.open(0., 1.))
+        self.assertEqual(inst.closed(0., 1.), Intervald.closed(0., 1.))
+        self.assertEqual(
+            inst.left_closed(0., 1.), Intervald.left_closed(0., 1.))
+        self.assertEqual(
+            inst.right_closed(0., 1.), Intervald.right_closed(0., 1.))
+
 
 if __name__ == '__main__':
     unittest.main()

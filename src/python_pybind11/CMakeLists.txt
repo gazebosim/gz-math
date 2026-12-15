@@ -64,6 +64,7 @@ pybind11_add_module(${BINDINGS_MODULE_NAME} MODULE
   src/RotationSpline.cc
   src/SemanticVersion.cc
   src/SignalStats.cc
+  src/SpeedLimiter.cc
   src/SphericalCoordinates.cc
   src/Spline.cc
   src/StopWatch.cc
@@ -183,6 +184,7 @@ if (BUILD_TESTING)
     RotationSpline_TEST
     SemanticVersion_TEST
     SignalStats_TEST
+    SpeedLimiter_TEST
     Sphere_TEST
     SphericalCoordinates_TEST
     Spline_TEST

@@ -109,6 +109,15 @@ class TestRegion3(unittest.TestCase):
         self.assertFalse(region.intersects(
           Region3d.open(-1., -1., -1., 0., 0., 0.)))
 
+    def test_static_methods_on_instance(self):
+        inst = Region3d()
+        self.assertEqual(
+            inst.open(0., 0., 0., 1., 1., 1.),
+            Region3d.open(0., 0., 0., 1., 1., 1.))
+        self.assertEqual(
+            inst.closed(0., 0., 0., 1., 1., 1.),
+            Region3d.closed(0., 0., 0., 1., 1., 1.))
+
 
 if __name__ == '__main__':
     unittest.main()

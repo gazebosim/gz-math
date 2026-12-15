@@ -56,6 +56,7 @@
 #include "RotationSpline.hh"
 #include "SemanticVersion.hh"
 #include "SignalStats.hh"
+#include "SpeedLimiter.hh"
 #include "Sphere.hh"
 #include "SphericalCoordinates.hh"
 #include "Spline.hh"
@@ -215,4 +216,6 @@ PYBIND11_MODULE(BINDINGS_MODULE_NAME, m)
     m, "VolumetricGridLookupField");
 
   gz::math::python::defineMathInterpolationPoint3D(m, "InterpolationPoint3D");
+
+  gz::math::python::defineMathSpeedLimiter(m, "SpeedLimiter");
 }

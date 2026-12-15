@@ -51,7 +51,7 @@ void defineMathMaterial(py::module &m, const std::string &typestr)
    .def(py::init<const Class&>())
    .def(py::self != py::self)
    .def(py::self == py::self)
-   .def("predefined",
+   .def_static("predefined",
         &Class::Predefined,
         "Get all the built-in materials.")
    .def("set_to_nearest_density",
