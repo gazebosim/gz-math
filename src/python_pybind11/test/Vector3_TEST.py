@@ -19,6 +19,7 @@ import numpy_helpers
 
 from gz.math import Vector3d
 from gz.math import Vector3f
+from gz.math import Vector3i
 
 
 class TestVector3(unittest.TestCase):
@@ -384,9 +385,28 @@ class TestVector3(unittest.TestCase):
         numpy_helpers.test_vector(self, 3, Vector3d)
         numpy_helpers.test_vector(self, 3, Vector3f)
 
+    def test_set_default_arguments(self):
+        for vec_cls in (Vector3d, Vector3f, Vector3i):
+            v = vec_cls(9, 8, 7)
+            v.set()
+            self.assertEqual(v, vec_cls(0, 0, 0))
 
-if __name__ == '__main__':
-    unittest.main()
+            v = vec_cls(9, 8, 7)
+            v.set(1)
+            self.assertEqual(v, vec_cls(1, 0, 0))
+
+            v = vec_cls(9, 8, 7)
+            v.set(1, 2)
+            self.assertEqual(v, vec_cls(1, 2, 0))
+
+            v = vec_cls(9, 8, 7)
+            v.set(1, 2, 3)
+            self.assertEqual(v, vec_cls(1, 2, 3))
+
+            v = vec_cls(9, 8, 7)
+            v.set(_y=4, _z=5)
+            self.assertEqual(v, vec_cls(0, 4, 5))
+
 
 if __name__ == '__main__':
     unittest.main()
