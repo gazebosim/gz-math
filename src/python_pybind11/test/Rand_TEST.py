@@ -43,8 +43,6 @@ class TestRand(unittest.TestCase):
             self.assertEqual(first[i], Rand.int_uniform(-10, 10))
             self.assertEqual(second[i], Rand.int_uniform(-10, 10))
 
-<<<<<<< HEAD
-=======
     def test_static_methods_on_instance(self):
         inst = Rand()
         inst.seed(42)
@@ -96,7 +94,6 @@ class TestRand(unittest.TestCase):
         with self.assertRaises(TypeError):
             Rand.int_normal()
 
->>>>>>> 5c8d6ab (Add missing Python default arguments for Rand, Vector3, and Vector4 (#911))
 
 if __name__ == '__main__':
     unittest.main()

@@ -34,24 +34,24 @@ void defineMathRand(py::module &m, const std::string &typestr)
                     py::buffer_protocol(),
                     py::dynamic_attr())
   .def(py::init<>())
-  .def("seed",
+  .def_static("seed",
         py::overload_cast<>(&gz::math::Rand::Seed),
         "Get the seed value.")
-   .def("seed",
+   .def_static("seed",
         py::overload_cast<unsigned int>(&gz::math::Rand::Seed),
         "Set the seed value.")
-   .def("dbl_uniform",
+   .def_static("dbl_uniform",
         gz::math::Rand::DblUniform,
         py::arg("_min") = 0.0, py::arg("_max") = 1.0,
         "Get a double from a uniform distribution")
-   .def("dbl_normal",
+   .def_static("dbl_normal",
         gz::math::Rand::DblNormal,
         py::arg("_mean") = 0.0, py::arg("_sigma") = 1.0,
         "Get a double from a normal distribution")
-   .def("int_uniform",
+   .def_static("int_uniform",
         gz::math::Rand::IntUniform,
         "Get a integer from a uniform distribution")
-   .def("int_normal",
+   .def_static("int_normal",
         gz::math::Rand::IntNormal,
         "Get a integer from a normal distribution");
 }

@@ -16,14 +16,9 @@ import copy
 import math
 import unittest
 
-<<<<<<< HEAD
 from ignition.math import Vector4d
 from ignition.math import Vector4f
-=======
-from gz.math import Vector4d
-from gz.math import Vector4f
-from gz.math import Vector4i
->>>>>>> 5c8d6ab (Add missing Python default arguments for Rand, Vector3, and Vector4 (#911))
+from ignition.math import Vector4i
 
 
 class TestVector4(unittest.TestCase):
@@ -287,12 +282,6 @@ class TestVector4(unittest.TestCase):
         self.assertEqual(Vector4f.ZERO, nanVecF)
         self.assertTrue(nanVecF.is_finite())
 
-<<<<<<< HEAD
-=======
-    def test_buffer(self):
-        numpy_helpers.test_vector(self, 4, Vector4d)
-        numpy_helpers.test_vector(self, 4, Vector4f)
-
     def test_set_default_arguments(self):
         for vec_cls in (Vector4d, Vector4f, Vector4i):
             v = vec_cls(9, 8, 7, 6)
@@ -320,6 +309,5 @@ class TestVector4(unittest.TestCase):
             self.assertEqual(v, vec_cls(0, 4, 0, 5))
 
 
->>>>>>> 5c8d6ab (Add missing Python default arguments for Rand, Vector3, and Vector4 (#911))
 if __name__ == '__main__':
     unittest.main()
