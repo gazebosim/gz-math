@@ -76,7 +76,11 @@ void helpDefineMathVector3(py::module &m, const std::string &typestr)
          "Round to near whole number, return the result.")
     .def("round", py::overload_cast<int>(&Class::Round))
     .def("rounded", &Class::Rounded, "Get a rounded version of this vector")
-    .def("set", &Class::Set, "Set the contents of the vector")
+    .def("set", &Class::Set,
+         py::arg("_x") = static_cast<T>(0),
+         py::arg("_y") = static_cast<T>(0),
+         py::arg("_z") = static_cast<T>(0),
+         "Set the contents of the vector")
     .def("cross",
          &Class::Cross,
          "Return the cross product of this vector with another vector.")

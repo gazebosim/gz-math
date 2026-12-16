@@ -42,9 +42,11 @@ void defineMathRand(py::module &m, const std::string &typestr)
         "Set the seed value.")
    .def("dbl_uniform",
         gz::math::Rand::DblUniform,
+        py::arg("_min") = 0.0, py::arg("_max") = 1.0,
         "Get a double from a uniform distribution")
    .def("dbl_normal",
         gz::math::Rand::DblNormal,
+        py::arg("_mean") = 0.0, py::arg("_sigma") = 1.0,
         "Get a double from a normal distribution")
    .def("int_uniform",
         gz::math::Rand::IntUniform,
