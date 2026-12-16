@@ -76,7 +76,12 @@ void helpDefineMathVector4(py::module &m, const std::string &typestr)
          &Class::Round,
          "Round to near whole number, return the result.")
     .def("rounded", &Class::Rounded, "Get a rounded version of this vector")
-    .def("set", &Class::Set, "Set the contents of the vector")
+    .def("set", &Class::Set,
+         py::arg("_x") = static_cast<T>(0),
+         py::arg("_y") = static_cast<T>(0),
+         py::arg("_z") = static_cast<T>(0),
+         py::arg("_w") = static_cast<T>(0),
+         "Set the contents of the vector")
     .def("dot",
          &Class::Dot,
          "Return the dot product of this vector and another vector")
