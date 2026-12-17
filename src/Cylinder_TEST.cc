@@ -236,8 +236,8 @@ TEST(CylinderTest, HorizontalDownwardPlane)
   const math::Planed waterDry({0, 0, 1}, -3.0);
   const math::Planed waterQuarter({0, 0, 1}, -1.0);
   const math::Planed waterFull({0, 0, 1}, 3.0);
-  for (const auto &rot : {math::Quaterniond(GZ_PI, 0, 0),
-                          math::Quaterniond(0, GZ_PI, 0)})
+  for (const auto &rot : {math::Quaterniond(IGN_PI, 0, 0),
+                          math::Quaterniond(0, IGN_PI, 0)})
   {
     SCOPED_TRACE(testing::Message() << "rot=" << rot);
     const math::Cylinderd inverted(4.0, 2.0, rot);
@@ -275,7 +275,7 @@ TEST(CylinderTest, HorizontalDownwardPlane)
       SCOPED_TRACE(testing::Message() << "tilt=" << tilt << " d=" << d);
       const math::Planed plane({std::sin(tilt), 0.0, -std::cos(tilt)}, d);
       const double tol = (tilt <= 1e-6) ? 1e-5 : 1e-2;
-      EXPECT_NEAR(GZ_PI * 4.0 * (2.0 + d), cyl.VolumeBelow(plane), tol);
+      EXPECT_NEAR(IGN_PI * 4.0 * (2.0 + d), cyl.VolumeBelow(plane), tol);
       auto cov = cyl.CenterOfVolumeBelow(plane);
       ASSERT_TRUE(cov.has_value());
       EXPECT_NEAR(0.5 * (2.0 - d), cov->Z(), tol);

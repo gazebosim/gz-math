@@ -135,11 +135,11 @@ class TestCylinder(unittest.TestCase):
         self.assertAlmostEqual(0.0, cylinder.volume_below(plane), delta=1e-3)
 
         # Downward horizontal plane (nz < 0)
+        plane = Planed(Vector3d(0, 0, -1), -10.0)
+        self.assertAlmostEqual(0.0, cylinder.volume_below(plane), delta=1e-3)
+        plane = Planed(Vector3d(0, 0, -1), -1.0)
         self.assertAlmostEqual(
-            0.0, cyl.volume_below(Planed(Vector3d(0, 0, -1), -10.0)), delta=1e-3)
-        self.assertAlmostEqual(
-            cyl.volume() / 4,
-            cyl.volume_below(Planed(Vector3d(0, 0, -1), -1.0)), delta=1e-3)
+            cylinder.volume() / 4, cylinder.volume_below(plane), delta=1e-3)
 
     def test_center_of_volume_below(self):
         length = 4.0
@@ -159,11 +159,12 @@ class TestCylinder(unittest.TestCase):
         self.assertFalse(cylinder.center_of_volume_below(plane) is not None)
 
         # Downward horizontal plane (nz < 0)
-        cov = cyl.center_of_volume_below(Planed(Vector3d(0, 0, -1), -1.0))
+        plane = Planed(Vector3d(0, 0, -1), -1.0)
+        cov = cylinder.center_of_volume_below(plane)
         self.assertIsNotNone(cov)
         self.assertAlmostEqual(1.5, cov.z(), delta=1e-3)
-        self.assertIsNone(
-            cyl.center_of_volume_below(Planed(Vector3d(0, 0, -1), -10.0)))
+        plane = Planed(Vector3d(0, 0, -1), -10.0)
+        self.assertIsNone(cylinder.center_of_volume_below(plane))
 
 
 if __name__ == '__main__':
