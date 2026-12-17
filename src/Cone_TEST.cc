@@ -314,6 +314,127 @@ TEST(ConeTest, VolumeBelowFloat)
     EXPECT_TRUE(cov.value().X() < 0.0f);
     EXPECT_NEAR(0.0f, cov.value().Y(), 1e-3f);
   }
+
+  // Downward horizontal plane (nz < 0)
+  {
+    const math::Planef dry({0, 0, -1}, -10.0f);
+    EXPECT_NEAR(0.0f, cone.VolumeBelow(dry), 1e-3f);
+    EXPECT_FALSE(cone.CenterOfVolumeBelow(dry).has_value());
+    EXPECT_NEAR(cone.Volume(),
+                cone.VolumeBelow(math::Planef({0, 0, -1}, 10.0f)), 1e-3f);
+
+    const math::Planef half({0, 0, -1}, 0.0f);
+    EXPECT_NEAR(cone.Volume() / 8.0f, cone.VolumeBelow(half), 1e-3f);
+    auto cov = cone.CenterOfVolumeBelow(half);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(0.5f, cov->Z(), 1e-3f);
+  }
+}
+
+//////////////////////////////////////////////////
+TEST(ConeTest, HorizontalDownwardPlane)
+{
+  const math::Coned cone(4.0, 2.0);
+  const double fullVol = cone.Volume();
+
+  struct Case
+  {
+    math::Vector3d normal;
+    double d;
+    double vol;
+    std::optional<double> cz;
+  };
+
+  const Case cases[] = {
+    {{0, 0, -1}, -3.0, 0.0, std::nullopt},
+    {{0, 0, -1}, -2.0, 0.0, std::nullopt},
+    {{0, 0, -1}, -1.0, fullVol / 64.0, 1.25},
+    {{0, 0, -1},  0.0, fullVol / 8.0, 0.5},
+    {{0, 0, -1},  1.0, 27.0 * fullVol / 64.0, -0.25},
+    {{0, 0, -1},  2.0, fullVol, -1.0},
+    {{0, 0, -1},  3.0, fullVol, -1.0},
+    {{0, 0, -5}, -15.0, 0.0, std::nullopt},
+    {{0, 0, -5},  -5.0, fullVol / 64.0, 1.25},
+    {{0, 0, -5},   0.0, fullVol / 8.0, 0.5},
+    {{0, 0, -5},  15.0, fullVol, -1.0},
+  };
+
+  for (const auto &c : cases)
+  {
+    SCOPED_TRACE(testing::Message() << "n=" << c.normal << " d=" << c.d);
+    const math::Planed plane(c.normal, c.d);
+    EXPECT_NEAR(c.vol, cone.VolumeBelow(plane), 1e-10);
+    auto cov = cone.CenterOfVolumeBelow(plane);
+    ASSERT_EQ(c.cz.has_value(), cov.has_value());
+    if (c.cz.has_value())
+    {
+      EXPECT_NEAR(0.0, cov->X(), 1e-10);
+      EXPECT_NEAR(0.0, cov->Y(), 1e-10);
+      EXPECT_NEAR(*c.cz, cov->Z(), 1e-10);
+    }
+  }
+
+  // Upside-down cone (apex at world z = -2) in a +Z water plane.
+  const math::Planed waterDry({0, 0, 1}, -3.0);
+  const math::Planed waterHalf({0, 0, 1}, 0.0);
+  const math::Planed waterFull({0, 0, 1}, 3.0);
+  for (const auto &rot : {math::Quaterniond(GZ_PI, 0, 0),
+                          math::Quaterniond(0, GZ_PI, 0)})
+  {
+    SCOPED_TRACE(testing::Message() << "rot=" << rot);
+    const math::Coned inverted(4.0, 2.0, rot);
+    EXPECT_NEAR(0.0, inverted.VolumeBelow(waterDry), 1e-10);
+    EXPECT_FALSE(inverted.CenterOfVolumeBelow(waterDry).has_value());
+    EXPECT_NEAR(fullVol, inverted.VolumeBelow(waterFull), 1e-10);
+    EXPECT_NEAR(fullVol / 8.0, inverted.VolumeBelow(waterHalf), 1e-10);
+    auto cov = inverted.CenterOfVolumeBelow(waterHalf);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(-0.5, cov->Z(), 1e-10);
+  }
+
+  // Complementary horizontal half-spaces sum to full volume and centroid.
+  for (const double d : {-1.0, 0.0, 1.0})
+  {
+    SCOPED_TRACE(testing::Message() << "d=" << d);
+    const math::Planed pDown({0, 0, -1}, d);
+    const math::Planed pUp({0, 0, 1}, -d);
+    const double vDown = cone.VolumeBelow(pDown);
+    const double vUp = cone.VolumeBelow(pUp);
+    EXPECT_NEAR(fullVol, vDown + vUp, 1e-10);
+
+    auto cDown = cone.CenterOfVolumeBelow(pDown);
+    auto cUp = cone.CenterOfVolumeBelow(pUp);
+    ASSERT_TRUE(cDown.has_value() && cUp.has_value());
+    EXPECT_TRUE(((*cDown) * vDown + (*cUp) * vUp).Equal(
+        cone.Centroid() * fullVol, 1e-10));
+  }
+
+  // Continuity across the horizontal-plane threshold near 180 deg.
+  for (const double tilt : {0.0, 1e-16, 1e-15, 1e-14, 1e-9, 1e-6, 1e-3})
+  {
+    for (const double d : {-1.0, 0.0, 1.0})
+    {
+      SCOPED_TRACE(testing::Message() << "tilt=" << tilt << " d=" << d);
+      const math::Planed plane({std::sin(tilt), 0.0, -std::cos(tilt)}, d);
+      const double uCut = 2.0 + d;
+      const double tol = (tilt <= 1e-6) ? 1e-5 : 1e-2;
+      EXPECT_NEAR(fullVol * std::pow(uCut / 4.0, 3),
+                  cone.VolumeBelow(plane), tol);
+      auto cov = cone.CenterOfVolumeBelow(plane);
+      ASSERT_TRUE(cov.has_value());
+      EXPECT_NEAR(2.0 - 0.75 * uCut, cov->Z(), tol);
+    }
+  }
+
+  // Degenerate zero-normal plane returns Centroid() (including rotated cones).
+  const math::Planed zeroPos(math::Vector3d::Zero, 0.0);
+  const math::Planed zeroNeg(math::Vector3d::Zero, -1.0);
+  EXPECT_NEAR(fullVol, cone.VolumeBelow(zeroPos), 1e-10);
+  EXPECT_EQ(cone.Centroid(), cone.CenterOfVolumeBelow(zeroPos));
+  const math::Coned pitched(4.0, 2.0, math::Quaterniond(0, GZ_PI_2, 0));
+  EXPECT_EQ(pitched.Centroid(), pitched.CenterOfVolumeBelow(zeroPos));
+  EXPECT_DOUBLE_EQ(0.0, cone.VolumeBelow(zeroNeg));
+  EXPECT_FALSE(cone.CenterOfVolumeBelow(zeroNeg).has_value());
 }
 
 /////////////////////////////////////////////////
