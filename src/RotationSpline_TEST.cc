@@ -156,12 +156,33 @@ TEST(RotationSplineTest, ClosedLoopConstantVelocity)
   for (int i = 1; i < 20; ++i)
   {
     double t = static_cast<double>(i) / 20.0;
-    double expectedYaw = t * 2.0 * GZ_PI;
-    // Wrap expectedYaw into (-pi, pi] to match Euler().Z().
-    if (expectedYaw > GZ_PI)
-      expectedYaw -= 2.0 * GZ_PI;
+    double expectedYaw = 2.0 * GZ_PI * t;
+    math::Quaterniond expected(0.0, 0.0, expectedYaw);
+    math::Quaterniond actual = s.Interpolate(t);
 
-    double actualYaw = s.Interpolate(t).Euler().Z();
-    EXPECT_NEAR(actualYaw, expectedYaw, 1e-3) << "Mismatch at t=" << t;
+    double dot = std::min(1.0, std::abs(actual.Dot(expected)));
+    double angleDiff = 2.0 * std::acos(dot);
+    EXPECT_NEAR(angleDiff, 0.0, 1e-3)
+        << "at t=" << t;
   }
+}
+
+/////////////////////////////////////////////////
+TEST(RotationSplineTest, InterpolateDoesNotModifyPoints)
+{
+  // Points on opposite hemispheres get flipped locally in Interpolate();
+  // the stored points must stay as the user added them.
+  math::Quaterniond q1(0.2261413, -0.1466788, 0.0344671, 0.9623708);
+  math::Quaterniond q2(-0.042135711759328842, 0.10836052149534225,
+                       -0.0045970650389790535, -0.99320769309997559);
+  q1.Normalize();
+  q2.Normalize();
+
+  math::RotationSpline s;
+  s.AddPoint(q1);
+  s.AddPoint(q2);
+  const math::Quaterniond first = s.Interpolate(0, 0.5);
+  EXPECT_EQ(q1, s.Point(0));
+  EXPECT_EQ(q2, s.Point(1));
+  EXPECT_EQ(first, s.Interpolate(0, 0.5));
 }

@@ -86,10 +86,11 @@ Quaterniond RotationSpline::Interpolate(const unsigned int _fromIndex,
 
   // double interpolation
   // Use squad using tangents we've already set up
-  Quaterniond &p = this->dataPtr->points[_fromIndex];
-  Quaterniond &q = this->dataPtr->points[_fromIndex+1];
-  Quaterniond &a = this->dataPtr->tangents[_fromIndex];
-  Quaterniond &b = this->dataPtr->tangents[_fromIndex+1];
+  // Copy q, a and b so the hemisphere flips below don't modify stored data.
+  const Quaterniond &p = this->dataPtr->points[_fromIndex];
+  Quaterniond q = this->dataPtr->points[_fromIndex+1];
+  Quaterniond a = this->dataPtr->tangents[_fromIndex];
+  Quaterniond b = this->dataPtr->tangents[_fromIndex+1];
 
   if (p.Dot(q) < 0.0)
     q = -q;
@@ -138,8 +139,7 @@ void RotationSpline::RecalcTangents()
 
   this->dataPtr->tangents.resize(numPoints);
 
-  if (this->dataPtr->points[0] ==
-      this->dataPtr->points[numPoints-1])
+  if (this->dataPtr->points[0] == this->dataPtr->points[numPoints-1])
     isClosed = true;
   else
     isClosed = false;
@@ -158,7 +158,7 @@ void RotationSpline::RecalcTangents()
       {
         // Use numPoints-2 since numPoints-1 == end == start == this one
         Quaterniond prev = alignedPoints[numPoints-2];
-        if (p.Dot(prev) < 0)
+        if (p.Dot(prev) < 0.0)
           prev = -prev;
         part2 = (invp * prev).Log();
       }
@@ -174,7 +174,7 @@ void RotationSpline::RecalcTangents()
       {
         // Wrap to [1] (not [0], this is the same as end == this one)
         Quaterniond next = alignedPoints[1];
-        if (p.Dot(next) < 0)
+        if (p.Dot(next) < 0.0)
           next = -next;
         part1 = (invp * next).Log();
       }
