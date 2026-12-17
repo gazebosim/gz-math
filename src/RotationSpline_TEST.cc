@@ -14,6 +14,7 @@
  * limitations under the License.
  *
 */
+#include <algorithm>
 #include <cmath>
 
 #include <gtest/gtest.h>
