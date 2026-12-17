@@ -38,7 +38,9 @@
 #ifndef GZ_MATH_DETAIL_WET_VOLUME_HH_
 #define GZ_MATH_DETAIL_WET_VOLUME_HH_
 
+#include <algorithm>
 #include <cmath>
+#include <utility>
 #include <gz/math/config.hh>
 
 namespace ignition
@@ -135,6 +137,17 @@ namespace detail
       sum += static_cast<T>(gl10Weights[i])
            * f(mid + halfW * static_cast<T>(gl10Nodes[i]));
     return sum * halfW;
+  }
+
+  /// \brief Axial interval [zLo, zHi] within [-halfLen, halfLen] where
+  /// nz * z <= d for a horizontal plane (nz != 0).
+  template<typename T>
+  std::pair<T, T> horizontalZBounds(T d, T nz, T halfLen)
+  {
+    auto zCut = std::clamp(d / nz, -halfLen, halfLen);
+    if (nz > 0)
+      return {-halfLen, zCut};
+    return {zCut, halfLen};
   }
 }  // namespace detail
 }  // namespace IGNITION_MATH_VERSION_NAMESPACE

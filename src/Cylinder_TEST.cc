@@ -173,6 +173,122 @@ TEST(CylinderTest, VolumeBelowFloat)
     EXPECT_NEAR(0.0f, cov.value().Y(), 1e-3f);
     EXPECT_NEAR(-1.0f, cov.value().Z(), 1e-3f);
   }
+
+  // Downward horizontal plane (nz < 0)
+  {
+    const math::Planef dry({0, 0, -1}, -10.0f);
+    EXPECT_NEAR(0.0f, cyl.VolumeBelow(dry), 1e-3f);
+    EXPECT_FALSE(cyl.CenterOfVolumeBelow(dry).has_value());
+    EXPECT_NEAR(cyl.Volume(), cyl.VolumeBelow(math::Planef({0, 0, -1}, 10.0f)),
+                1e-3f);
+
+    const math::Planef quarter({0, 0, -1}, -1.0f);
+    EXPECT_NEAR(cyl.Volume() / 4.0f, cyl.VolumeBelow(quarter), 1e-3f);
+    auto cov = cyl.CenterOfVolumeBelow(quarter);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(1.5f, cov->Z(), 1e-3f);
+  }
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, HorizontalDownwardPlane)
+{
+  const math::Cylinderd cyl(4.0, 2.0);
+  const double fullVol = cyl.Volume();
+
+  struct Case
+  {
+    math::Vector3d normal;
+    double d;
+    double vol;
+    std::optional<double> cz;
+  };
+
+  const Case cases[] = {
+    {{0, 0, -1}, -3.0, 0.0, std::nullopt},
+    {{0, 0, -1}, -2.0, 0.0, std::nullopt},
+    {{0, 0, -1}, -1.0, fullVol / 4.0, 1.5},
+    {{0, 0, -1},  0.0, fullVol / 2.0, 1.0},
+    {{0, 0, -1},  1.0, 3.0 * fullVol / 4.0, 0.5},
+    {{0, 0, -1},  2.0, fullVol, 0.0},
+    {{0, 0, -1},  3.0, fullVol, 0.0},
+    {{0, 0, -5}, -15.0, 0.0, std::nullopt},
+    {{0, 0, -5},  -5.0, fullVol / 4.0, 1.5},
+    {{0, 0, -5},  15.0, fullVol, 0.0},
+  };
+
+  for (const auto &c : cases)
+  {
+    SCOPED_TRACE(testing::Message() << "n=" << c.normal << " d=" << c.d);
+    const math::Planed plane(c.normal, c.d);
+    EXPECT_NEAR(c.vol, cyl.VolumeBelow(plane), 1e-10);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    ASSERT_EQ(c.cz.has_value(), cov.has_value());
+    if (c.cz.has_value())
+    {
+      EXPECT_NEAR(0.0, cov->X(), 1e-10);
+      EXPECT_NEAR(0.0, cov->Y(), 1e-10);
+      EXPECT_NEAR(*c.cz, cov->Z(), 1e-10);
+    }
+  }
+
+  // Upside-down cylinder in a +Z water plane.
+  const math::Planed waterDry({0, 0, 1}, -3.0);
+  const math::Planed waterQuarter({0, 0, 1}, -1.0);
+  const math::Planed waterFull({0, 0, 1}, 3.0);
+  for (const auto &rot : {math::Quaterniond(GZ_PI, 0, 0),
+                          math::Quaterniond(0, GZ_PI, 0)})
+  {
+    SCOPED_TRACE(testing::Message() << "rot=" << rot);
+    const math::Cylinderd inverted(4.0, 2.0, rot);
+    EXPECT_NEAR(0.0, inverted.VolumeBelow(waterDry), 1e-10);
+    EXPECT_FALSE(inverted.CenterOfVolumeBelow(waterDry).has_value());
+    EXPECT_NEAR(fullVol, inverted.VolumeBelow(waterFull), 1e-10);
+    EXPECT_NEAR(fullVol / 4.0, inverted.VolumeBelow(waterQuarter), 1e-10);
+    auto cov = inverted.CenterOfVolumeBelow(waterQuarter);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(-1.5, cov->Z(), 1e-10);
+  }
+
+  // Complementary horizontal half-spaces sum to full volume and centroid.
+  for (const double d : {-1.0, 0.0, 1.0})
+  {
+    SCOPED_TRACE(testing::Message() << "d=" << d);
+    const math::Planed pDown({0, 0, -1}, d);
+    const math::Planed pUp({0, 0, 1}, -d);
+    const double vDown = cyl.VolumeBelow(pDown);
+    const double vUp = cyl.VolumeBelow(pUp);
+    EXPECT_NEAR(fullVol, vDown + vUp, 1e-10);
+
+    auto cDown = cyl.CenterOfVolumeBelow(pDown);
+    auto cUp = cyl.CenterOfVolumeBelow(pUp);
+    ASSERT_TRUE(cDown.has_value() && cUp.has_value());
+    EXPECT_TRUE(((*cDown) * vDown + (*cUp) * vUp).Equal(
+        cyl.Centroid() * fullVol, 1e-10));
+  }
+
+  // Continuity across the horizontal-plane threshold near 180 deg.
+  for (const double tilt : {0.0, 1e-16, 1e-15, 1e-14, 1e-9, 1e-6, 1e-3})
+  {
+    for (const double d : {-1.0, 0.0, 1.0})
+    {
+      SCOPED_TRACE(testing::Message() << "tilt=" << tilt << " d=" << d);
+      const math::Planed plane({std::sin(tilt), 0.0, -std::cos(tilt)}, d);
+      const double tol = (tilt <= 1e-6) ? 1e-5 : 1e-2;
+      EXPECT_NEAR(GZ_PI * 4.0 * (2.0 + d), cyl.VolumeBelow(plane), tol);
+      auto cov = cyl.CenterOfVolumeBelow(plane);
+      ASSERT_TRUE(cov.has_value());
+      EXPECT_NEAR(0.5 * (2.0 - d), cov->Z(), tol);
+    }
+  }
+
+  // Degenerate zero-normal plane.
+  const math::Planed zeroPos(math::Vector3d::Zero, 0.0);
+  const math::Planed zeroNeg(math::Vector3d::Zero, -1.0);
+  EXPECT_NEAR(fullVol, cyl.VolumeBelow(zeroPos), 1e-10);
+  EXPECT_EQ(cyl.Centroid(), cyl.CenterOfVolumeBelow(zeroPos));
+  EXPECT_DOUBLE_EQ(0.0, cyl.VolumeBelow(zeroNeg));
+  EXPECT_FALSE(cyl.CenterOfVolumeBelow(zeroNeg).has_value());
 }
 
 /////////////////////////////////////////////////
