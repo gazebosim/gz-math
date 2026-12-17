@@ -178,10 +178,13 @@ T Cone<T>::VolumeBelow(const Plane<T> &_plane) const
   {
     if (std::abs(nz) < 1e-30)
       return (d >= 0) ? this->Volume() : 0;
-    auto zCut = std::max(-halfLen, std::min(halfLen, d / nz));
-    // V = (piR^2 / 3L^2) * (L^3 - (L/2 - zCut)^3)
-    auto uCut = halfLen - zCut;
-    return GZ_PI * R * R / (3 * L * L) * (L * L * L - uCut * uCut * uCut);
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    // Distance from apex u = halfLen - z maps [zLo, zHi] to [uLo, uHi].
+    auto uLo = halfLen - zHi;
+    auto uHi = halfLen - zLo;
+    auto du = uHi - uLo;
+    return GZ_PI * R * R / (3 * L * L)
+      * du * (uHi * uHi + uHi * uLo + uLo * uLo);
   }
 
   // Find kink points where p(z) = ±r(z)
@@ -251,22 +254,20 @@ std::optional<Vector3<T>>
   if (nxy < 1e-15 * (std::abs(nz) + 1e-30))
   {
     if (std::abs(nz) < 1e-30)
-      return (d >= 0) ? std::optional(Vector3<T>{0, 0, 0}) : std::nullopt;
+      return (d >= 0) ? std::optional(this->Centroid()) : std::nullopt;
 
-    auto zCut = std::max(-halfLen, std::min(halfLen, d / nz));
-    auto uCut = halfLen - zCut;
-    auto vol = GZ_PI * R * R / (3 * L * L)
-             * (L * L * L - uCut * uCut * uCut);
-    if (vol <= 0) return std::nullopt;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    auto uLo = halfLen - zHi;
+    auto uHi = halfLen - zLo;
+    if (uHi <= uLo)
+      return std::nullopt;
 
-    // Mz = integral of z * pi * r(z)^2 dz from -L/2 to zCut
-    // = piR^2/L^2 * integral of z*(L/2-z)^2 dz
-    // With u = L/2-z: z = L/2-u, integral = integral of (L/2-u)*u^2 (-du)
-    // = integral_uCut^L (L/2-u)*u^2 du = L/2*[u^3/3] - [u^4/4]
-    auto Mz = GZ_PI * R * R / (L * L) * (
-      halfLen * (L * L * L - uCut * uCut * uCut) / 3
-      - (L * L * L * L - uCut * uCut * uCut * uCut) / 4);
-    return this->rotOffset.RotateVector(Vector3<T>(0, 0, Mz / vol));
+    // With u = halfLen - z and q = uLo / uHi in [0, 1), canceling (uHi - uLo)
+    // and uHi^3 avoids thin-slice cancellation and underflow near the apex.
+    auto q = uLo / uHi;
+    auto cz = halfLen
+      - static_cast<T>(0.75) * uHi * (1 + q) * (1 + q * q) / (1 + q + q * q);
+    return this->rotOffset.RotateVector(Vector3<T>(0, 0, cz));
   }
 
   // Find kink points (same as VolumeBelow)
