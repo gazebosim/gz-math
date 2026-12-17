@@ -150,14 +150,14 @@ TEST(RotationSplineTest, ClosedLoopConstantVelocity)
   // speed (2 * pi rad / unit t).
   math::RotationSpline s;
   s.AddPoint(math::Quaterniond(0.0, 0.0, 0.0));
-  s.AddPoint(math::Quaterniond(0.0, 0.0, 2.0 * GZ_PI / 3.0));
-  s.AddPoint(math::Quaterniond(0.0, 0.0, 4.0 * GZ_PI / 3.0));
+  s.AddPoint(math::Quaterniond(0.0, 0.0, 2.0 * IGN_PI / 3.0));
+  s.AddPoint(math::Quaterniond(0.0, 0.0, 4.0 * IGN_PI / 3.0));
   s.AddPoint(math::Quaterniond(0.0, 0.0, 0.0));
 
   for (int i = 1; i < 20; ++i)
   {
     double t = static_cast<double>(i) / 20.0;
-    double expectedYaw = 2.0 * GZ_PI * t;
+    double expectedYaw = 2.0 * IGN_PI * t;
     math::Quaterniond expected(0.0, 0.0, expectedYaw);
     math::Quaterniond actual = s.Interpolate(t);
 
