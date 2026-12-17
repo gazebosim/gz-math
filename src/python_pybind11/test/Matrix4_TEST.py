@@ -515,6 +515,21 @@ class TestMatrix4(unittest.TestCase):
                                Vector3d(0, 1, 1)).pose(),
                                Pose3d(1, 1, 1, math.pi/4, 0, math.pi))
 
+        # Static method called on an instance
+        expected = Matrix4d.look_at(Vector3d.ONE, Vector3d(0, 1, 1))
+        self.assertEqual(Matrix4d().look_at(Vector3d.ONE, Vector3d(0, 1, 1)),
+                         expected)
+
+        # Keyword arguments
+        self.assertEqual(Matrix4d.look_at(_eye=Vector3d.ONE,
+                                          _target=Vector3d(0, 1, 1),
+                                          _up=Vector3d.UNIT_Z),
+                         expected)
+
+        # _target still defaults to zero
+        self.assertEqual(Matrix4d.look_at(Vector3d.ONE),
+                         Matrix4d.look_at(Vector3d.ONE, Vector3d.ZERO))
+
 
 if __name__ == '__main__':
     unittest.main()
