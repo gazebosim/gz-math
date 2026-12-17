@@ -18,6 +18,7 @@ import unittest
 
 from gz.math7 import Vector4d
 from gz.math7 import Vector4f
+from gz.math7 import Vector4i
 
 
 class TestVector4(unittest.TestCase):
@@ -280,6 +281,33 @@ class TestVector4(unittest.TestCase):
         nanVecF.correct()
         self.assertEqual(Vector4f.ZERO, nanVecF)
         self.assertTrue(nanVecF.is_finite())
+
+    def test_set_default_arguments(self):
+        for vec_cls in (Vector4d, Vector4f, Vector4i):
+            v = vec_cls(9, 8, 7, 6)
+            v.set()
+            self.assertEqual(v, vec_cls(0, 0, 0, 0))
+
+            v = vec_cls(9, 8, 7, 6)
+            v.set(1)
+            self.assertEqual(v, vec_cls(1, 0, 0, 0))
+
+            v = vec_cls(9, 8, 7, 6)
+            v.set(1, 2)
+            self.assertEqual(v, vec_cls(1, 2, 0, 0))
+
+            v = vec_cls(9, 8, 7, 6)
+            v.set(1, 2, 3)
+            self.assertEqual(v, vec_cls(1, 2, 3, 0))
+
+            v = vec_cls(9, 8, 7, 6)
+            v.set(1, 2, 3, 4)
+            self.assertEqual(v, vec_cls(1, 2, 3, 4))
+
+            v = vec_cls(9, 8, 7, 6)
+            v.set(_y=4, _w=5)
+            self.assertEqual(v, vec_cls(0, 4, 0, 5))
+
 
 if __name__ == '__main__':
     unittest.main()
