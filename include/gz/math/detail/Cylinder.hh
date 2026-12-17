@@ -171,10 +171,8 @@ T Cylinder<T>::VolumeBelow(const Plane<T> &_plane) const
   {
     if (std::abs(nz) < 1e-30)
       return (d >= 0) ? this->Volume() : 0;
-    auto zCut = d / nz;
-    auto h = std::max(static_cast<T>(0),
-                      std::min(this->length, zCut + halfLen));
-    return fullArea * h;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    return fullArea * (zHi - zLo);
   }
 
   // Vertical plane (no axial component)
@@ -237,15 +235,12 @@ std::optional<Vector3<T>>
   {
     if (std::abs(nz) < 1e-30)
     {
-      return (d >= 0) ? std::optional(Vector3<T>{0, 0, 0}) : std::nullopt;
+      return (d >= 0) ? std::optional(this->Centroid()) : std::nullopt;
     }
-    auto zCut = d / nz;
-    auto zLo = -halfLen;
-    auto h = std::max(static_cast<T>(0),
-                      std::min(this->length, zCut + halfLen));
-    if (h <= 0) return std::nullopt;
-    auto zTop = zLo + h;
-    auto cz = (zLo + zTop) / 2;
+    auto [zLo, zHi] = detail::horizontalZBounds(d, nz, halfLen);
+    if (zHi <= zLo)
+      return std::nullopt;
+    auto cz = (zLo + zHi) / 2;
     return this->rotOffset.RotateVector(Vector3<T>(0, 0, cz));
   }
 
