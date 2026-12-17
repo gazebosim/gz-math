@@ -139,6 +139,13 @@ class TestCone(unittest.TestCase):
         self.assertAlmostEqual(
             cone.volume() / 2, cone.volume_below(plane), delta=1e-3)
 
+        # Downward horizontal plane (nz < 0)
+        self.assertAlmostEqual(
+            0.0, cone.volume_below(Planed(Vector3d(0, 0, -1), -10.0)), delta=1e-3)
+        self.assertAlmostEqual(
+            cone.volume() / 8,
+            cone.volume_below(Planed(Vector3d(0, 0, -1), 0.0)), delta=1e-3)
+
     def test_center_of_volume_below(self):
         cone = Coned(4.0, 2.0)
 
@@ -152,6 +159,13 @@ class TestCone(unittest.TestCase):
         # Fully above: should return None
         plane = Planed(Vector3d(0, 0, 1), -10.0)
         self.assertIsNone(cone.center_of_volume_below(plane))
+
+        # Downward horizontal plane (nz < 0)
+        cov = cone.center_of_volume_below(Planed(Vector3d(0, 0, -1), 0.0))
+        self.assertIsNotNone(cov)
+        self.assertAlmostEqual(0.5, cov.z(), delta=1e-3)
+        self.assertIsNone(
+            cone.center_of_volume_below(Planed(Vector3d(0, 0, -1), -10.0)))
 
 
 if __name__ == '__main__':
