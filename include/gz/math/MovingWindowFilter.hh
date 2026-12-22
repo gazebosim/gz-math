@@ -136,8 +136,9 @@ namespace gz::math
   template<typename T>
   void MovingWindowFilter<T>::SetWindowSize(const unsigned int _n)
   {
-    this->valWindowSize = _n;
-    this->valHistory = std::vector<T>(_n, T());
+    const unsigned int windowSize = _n == 0 ? 1 : _n;
+    this->valWindowSize = windowSize;
+    this->valHistory = std::vector<T>(windowSize, T());
     this->valIter = this->valHistory.begin();
     this->sum = T();
     this->samples = 0;

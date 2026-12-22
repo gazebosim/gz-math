@@ -115,3 +115,17 @@ TEST(MovingWindowFilterTest, FilterSomething)
         3.0*static_cast<double>(i));
   EXPECT_EQ(vectorMWF.Value(), vsum / 20.0);
 }
+
+/////////////////////////////////////////////////
+TEST(MovingWindowFilterTest, ZeroWindowSize)
+{
+  math::MovingWindowFilter<int> filterInt(0);
+  EXPECT_EQ(filterInt.WindowSize(), 1u);
+  filterInt.Update(5);
+  EXPECT_EQ(filterInt.Value(), 5);
+
+  filterInt.SetWindowSize(0);
+  EXPECT_EQ(filterInt.WindowSize(), 1u);
+  filterInt.Update(10);
+  EXPECT_EQ(filterInt.Value(), 10);
+}
