@@ -71,7 +71,7 @@ int main()
             << vec4 / vec4a << "\n";
 //! [operators]
 
-  // There are also many useful function such as finding the distance
+  // There are also many useful functions such as finding the distance
   // between two vectors
 //! [distance]
   std::cout << vec4.Distance(vec4a) << std::endl;
