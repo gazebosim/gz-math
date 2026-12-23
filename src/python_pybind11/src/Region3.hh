@@ -59,10 +59,10 @@ void helpDefineMathRegion3(py::module &m, const std::string &typestr)
     .def(py::init<Interval<T>, Interval<T>, Interval<T>>())
     .def(py::self != py::self)
     .def(py::self == py::self)
-    .def("open",
+    .def_static("open",
          &Class::Open,
          "Make an open region")
-    .def("closed",
+    .def_static("closed",
          &Class::Closed,
          "Make a closed region")
     .def("ix",

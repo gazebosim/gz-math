@@ -18,6 +18,30 @@ from gz.math import SemanticVersion
 
 class TestSemanticVersion(unittest.TestCase):
 
+    def test_construct(self):
+        v_default = SemanticVersion()
+        self.assertEqual(v_default.major(), 0)
+        self.assertEqual(v_default.minor(), 0)
+        self.assertEqual(v_default.patch(), 0)
+        self.assertEqual(v_default.prerelease(), "")
+        self.assertEqual(v_default.build(), "")
+
+        v_build = SemanticVersion(1, _build="build.1")
+        self.assertEqual(v_build.major(), 1)
+        self.assertEqual(v_build.minor(), 0)
+        self.assertEqual(v_build.patch(), 0)
+        self.assertEqual(v_build.prerelease(), "")
+        self.assertEqual(v_build.build(), "build.1")
+
+        v_full_kw = SemanticVersion(
+            _major=1, _minor=2, _patch=3, _prerelease="alpha", _build="build.1"
+        )
+        self.assertEqual(v_full_kw.major(), 1)
+        self.assertEqual(v_full_kw.minor(), 2)
+        self.assertEqual(v_full_kw.patch(), 3)
+        self.assertEqual(v_full_kw.prerelease(), "alpha")
+        self.assertEqual(v_full_kw.build(), "build.1")
+
     def test_prerelease(self):
         a = SemanticVersion("0.1.0")
         b = SemanticVersion("0.1.0-pr2")

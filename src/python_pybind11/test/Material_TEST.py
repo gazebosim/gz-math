@@ -107,6 +107,25 @@ class TestMaterial(unittest.TestCase):
         self.assertEqual(gz.math.MaterialType.TUNGSTEN, material.type())
         self.assertAlmostEqual(19300, material.density())
 
+    def test_static_methods_on_instance(self):
+        inst = gz.math.Material()
+        self.assertEqual(
+            dict(inst.predefined().items()),
+            dict(gz.math.Material.predefined().items()))
+
+    def test_set_to_nearest_density_required_args(self):
+        material = gz.math.Material()
+        with self.assertRaises(TypeError):
+            material.set_to_nearest_density()
+
+        material.set_to_nearest_density(19300.0)
+        self.assertEqual(gz.math.MaterialType.TUNGSTEN, material.type())
+
+        material = gz.math.Material()
+        material.set_to_nearest_density(1001001.001, 1e-3)
+        self.assertEqual(gz.math.MaterialType.UNKNOWN_MATERIAL,
+                         material.type())
+
 
 if __name__ == '__main__':
     unittest.main()

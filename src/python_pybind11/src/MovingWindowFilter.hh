@@ -47,7 +47,7 @@ void helpDefineMathMovingWindowFilter(py::module &m, const std::string &typestr)
                     pyclass_name.c_str(),
                     py::buffer_protocol(),
                     py::dynamic_attr())
-    .def(py::init<>())
+    .def(py::init<unsigned int>(), py::arg("_windowSize") = 4)
     .def("update", &Class::Update, "Update value of filter")
     .def("set_window_size", &Class::SetWindowSize, "Set window size")
     .def("window_size", &Class::WindowSize, "Get the window size.")

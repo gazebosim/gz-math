@@ -51,12 +51,12 @@ void defineMathMaterial(py::module &m, const std::string &typestr)
    .def(py::init<const Class&>())
    .def(py::self != py::self)
    .def(py::self == py::self)
-   .def("predefined",
+   .def_static("predefined",
         &Class::Predefined,
         "Get all the built-in materials.")
    .def("set_to_nearest_density",
         &Class::SetToNearestDensity,
-        py::arg("_value") = 0,
+        py::arg("_value"),
         py::arg("_epsilon") = std::numeric_limits<double>::max(),
         "Set this Material to the built-in Material with "
         "the nearest density value within _epsilon. If a built-in material "

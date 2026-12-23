@@ -51,7 +51,7 @@ void defineMathPlane(py::module &m, const std::string &typestr)
                     py::dynamic_attr());
   plane.def(py::init<>())
     .def(py::init<const gz::math::Vector3<T>&, T>(),
-         py::arg("_normal") = gz::math::Vector3<T>::Zero,
+         py::arg("_normal"),
          py::arg("_offset") = 0.0)
     .def(py::init<const gz::math::Vector3<T>&,
                   const gz::math::Vector2<T>&, T>())
@@ -78,8 +78,8 @@ void defineMathPlane(py::module &m, const std::string &typestr)
          "Get distance to the plane give an origin and direction.")
     .def("intersection",
          &Class::Intersection,
-         py::arg("_point") = gz::math::Vector3<T>::Zero,
-         py::arg("_gradient") = gz::math::Vector3<T>::Zero,
+         py::arg("_point"),
+         py::arg("_gradient"),
          py::arg("_tolerance") = 1e-6,
          "Get the intersection of an infinite line with the plane, "
          "given the line's gradient and a point in parametrized space.")

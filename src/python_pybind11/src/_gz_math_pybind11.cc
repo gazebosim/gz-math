@@ -14,6 +14,7 @@
 
 #include <pybind11/pybind11.h>
 
+#include "AdditivelySeparableScalarField3.hh"
 #include "Angle.hh"
 #include "AxisAlignedBox.hh"
 #include "AxisAlignedBoxHelpers.hh"
@@ -44,6 +45,7 @@
 #include "MovingWindowFilter.hh"
 #include "OrientedBox.hh"
 #include "PID.hh"
+#include "PiecewiseScalarField3.hh"
 #include "Plane.hh"
 #include "Polynomial3.hh"
 #include "Pose3.hh"
@@ -54,6 +56,7 @@
 #include "RotationSpline.hh"
 #include "SemanticVersion.hh"
 #include "SignalStats.hh"
+#include "SpeedLimiter.hh"
 #include "Sphere.hh"
 #include "SphericalCoordinates.hh"
 #include "Spline.hh"
@@ -152,6 +155,12 @@ PYBIND11_MODULE(BINDINGS_MODULE_NAME, m)
 
   gz::math::python::defineMathPolynomial3(m, "Polynomial3");
 
+  gz::math::python::defineMathAdditivelySeparableScalarField3(
+    m, "AdditivelySeparableScalarField3");
+
+  gz::math::python::defineMathPiecewiseScalarField3(
+    m, "PiecewiseScalarField3");
+
   gz::math::python::defineMathLine2(m, "Line2");
 
   gz::math::python::defineMathLine3(m, "Line3");
@@ -210,4 +219,6 @@ PYBIND11_MODULE(BINDINGS_MODULE_NAME, m)
     m, "VolumetricGridLookupField");
 
   gz::math::python::defineMathInterpolationPoint3D(m, "InterpolationPoint3D");
+
+  gz::math::python::defineMathSpeedLimiter(m, "SpeedLimiter");
 }

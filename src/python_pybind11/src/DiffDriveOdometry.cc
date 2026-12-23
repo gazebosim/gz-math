@@ -32,8 +32,7 @@ void defineMathDiffDriveOdometry(
                     pyclass_name.c_str(),
                     py::buffer_protocol(),
                     py::dynamic_attr())
-    .def(py::init<size_t>())
-    .def(py::init<>())
+    .def(py::init<size_t>(), py::arg("_windowSize") = 10)
     .def("init", &Class::Init, "Initialize the odometry")
     .def("initialized", &Class::Initialized,
          "Get whether Init has been called.")

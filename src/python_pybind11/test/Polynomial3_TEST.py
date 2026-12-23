@@ -271,5 +271,10 @@ class TestInterval(unittest.TestCase):
         self.assertAlmostEqual(min, -Helpers.INF_D)
         self.assertAlmostEqual(xMin, -Helpers.INF_D)
 
+    def test_static_methods_on_instance(self):
+        inst = Polynomial3d()
+        self.assertEqual(inst.constant(2.5).coeffs(),
+                         Polynomial3d.constant(2.5).coeffs())
+
 if __name__ == '__main__':
     unittest.main()

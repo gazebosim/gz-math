@@ -65,6 +65,20 @@ class TestCylinder(unittest.TestCase):
                               Quaterniond(0.1, 0.2, 0.3))
         self.assertEqual(cylinder, cylinder2)
 
+        # Length, radius, and mat constructor (default _rotOffset)
+        cylinder = Cylinderd(1.0, 2.0, Material(gz.math.MaterialType.WOOD))
+        self.assertEqual(1.0, cylinder.length())
+        self.assertEqual(2.0, cylinder.radius())
+        self.assertEqual(Quaterniond.IDENTITY, cylinder.rotational_offset())
+        self.assertEqual(Material(gz.math.MaterialType.WOOD), cylinder.mat())
+
+        # Partial constructor arguments should raise TypeError
+        with self.assertRaises(TypeError):
+            Cylinderd(1.0)
+
+        with self.assertRaises(TypeError):
+            Cylinderd(_length=1.0)
+
     def test_mutators(self):
         cylinder = Cylinderd()
         self.assertEqual(0.0, cylinder.length())
@@ -137,6 +151,13 @@ class TestCylinder(unittest.TestCase):
         plane = Planed(Vector3d(0, 0, 1), -10.0)
         self.assertAlmostEqual(0.0, cyl.volume_below(plane), delta=1e-3)
 
+        # Downward horizontal plane (nz < 0)
+        self.assertAlmostEqual(
+            0.0, cyl.volume_below(Planed(Vector3d(0, 0, -1), -10.0)), delta=1e-3)
+        self.assertAlmostEqual(
+            cyl.volume() / 4,
+            cyl.volume_below(Planed(Vector3d(0, 0, -1), -1.0)), delta=1e-3)
+
     def test_center_of_volume_below(self):
         cyl = Cylinderd(4.0, 2.0)
 
@@ -151,6 +172,13 @@ class TestCylinder(unittest.TestCase):
         # Fully above: should return None
         plane = Planed(Vector3d(0, 0, 1), -10.0)
         self.assertIsNone(cyl.center_of_volume_below(plane))
+
+        # Downward horizontal plane (nz < 0)
+        cov = cyl.center_of_volume_below(Planed(Vector3d(0, 0, -1), -1.0))
+        self.assertIsNotNone(cov)
+        self.assertAlmostEqual(1.5, cov.z(), delta=1e-3)
+        self.assertIsNone(
+            cyl.center_of_volume_below(Planed(Vector3d(0, 0, -1), -10.0)))
 
 
 if __name__ == '__main__':
