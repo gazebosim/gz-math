@@ -174,10 +174,11 @@ namespace gz::math
       {
         // deal with non-normalized quaternion
         // div by s so q * qinv = identity
-        q.qw =  q.qw / s;
-        q.qx = -q.qx / s;
-        q.qy = -q.qy / s;
-        q.qz = -q.qz / s;
+        const T invS = static_cast<T>(1) / s;
+        q.qw =  q.qw * invS;
+        q.qx = -q.qx * invS;
+        q.qy = -q.qy * invS;
+        q.qz = -q.qz * invS;
       }
       return q;
     }
@@ -751,10 +752,15 @@ namespace gz::math
     /// \return The rotated vector.
     public: inline Vector3<T> RotateVector(const Vector3<T> &_vec) const
     {
-      Quaternion<T> tmp(static_cast<T>(0),
-          _vec.X(), _vec.Y(), _vec.Z());
-      tmp = (*this) * (tmp * this->Inverse());
-      return Vector3<T>(tmp.qx, tmp.qy, tmp.qz);
+      const T s = this->qw * this->qw + this->qx * this->qx +
+                  this->qy * this->qy + this->qz * this->qz;
+      if (equal<T>(s, static_cast<T>(0)))
+        return Vector3<T>(0, 0, 0);
+
+      const T twoOverS = static_cast<T>(2) / s;
+      const Vector3<T> qvec(this->qx, this->qy, this->qz);
+      const Vector3<T> t = qvec.Cross(_vec) * twoOverS;
+      return _vec + t * this->qw + qvec.Cross(t);
     }
 
     /// \brief Get the reverse rotation of a vector by this quaternion.
@@ -762,11 +768,8 @@ namespace gz::math
     /// \return The reversed vector.
     public: Vector3<T> RotateVectorReverse(const Vector3<T> &_vec) const
     {
-      Quaternion<T> tmp(0.0, _vec.X(), _vec.Y(), _vec.Z());
-
-      tmp =  this->Inverse() * (tmp * (*this));
-
-      return Vector3<T>(tmp.qx, tmp.qy, tmp.qz);
+      return Quaternion<T>(
+          this->qw, -this->qx, -this->qy, -this->qz).RotateVector(_vec);
     }
 
     /// \brief See if a quaternion is finite (e.g., not nan).

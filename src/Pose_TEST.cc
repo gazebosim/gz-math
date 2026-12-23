@@ -237,3 +237,17 @@ TEST(PoseTest, SetPoseElements)
   EXPECT_DOUBLE_EQ(pose.Y(), 12);
   EXPECT_DOUBLE_EQ(pose.Z(), 13);
 }
+
+/////////////////////////////////////////////////
+TEST(PoseTest, CoordPositionRoundTrip)
+{
+  const math::Pose3d poseA(math::Vector3d(1, 2, 3),
+                           math::Quaterniond(0.2, -0.4, 0.7));
+  const math::Pose3d poseB(math::Vector3d(4, -5, 6),
+                           math::Quaterniond(-0.3, 0.5, -0.8));
+
+  // Round-trip: CoordPositionAdd followed by CoordPositionSub recovers pos.
+  const math::Vector3d added = poseB.CoordPositionAdd(poseA);
+  const math::Pose3d combined(added, poseA.Rot() * poseB.Rot());
+  EXPECT_EQ(combined.CoordPositionSub(poseA), poseB.Pos());
+}

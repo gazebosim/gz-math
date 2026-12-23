@@ -716,3 +716,22 @@ TEST(QuaternionTest, From2Axes)
   EXPECT_TRUE(math::equal(q2.Z(), 0.0));
 }
 
+/////////////////////////////////////////////////
+TEST(QuaternionTest, RotateVectorNonUnitAndZero)
+{
+  const math::Quaterniond qUnit(0.3, -0.5, 1.1);
+  const math::Quaterniond qScaled = qUnit * 3.5;
+  const math::Vector3d v(1.5, -2.5, 4.0);
+
+  // Non-unit quaternion must produce the same rotation as its normalized form.
+  EXPECT_EQ(qScaled.RotateVector(v), qUnit.RotateVector(v));
+  EXPECT_EQ(qScaled.RotateVectorReverse(v), qUnit.RotateVectorReverse(v));
+
+  // Round-trip forward and reverse rotation.
+  EXPECT_EQ(qScaled.RotateVectorReverse(qScaled.RotateVector(v)), v);
+
+  // Zero quaternion returns zero vector.
+  const math::Quaterniond qZero(0.0, 0.0, 0.0, 0.0);
+  EXPECT_EQ(qZero.RotateVector(v), math::Vector3d::Zero);
+  EXPECT_EQ(qZero.RotateVectorReverse(v), math::Vector3d::Zero);
+}
