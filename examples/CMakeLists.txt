@@ -70,3 +70,6 @@ target_link_libraries(triangle_example gz-math::gz-math)
 
 add_executable(vector2_example vector2_example.cc)
 target_link_libraries(vector2_example gz-math::gz-math)
+
+add_executable(vector4_example vector4_example.cc)
+target_link_libraries(vector4_example gz-math::gz-math)
