@@ -15,10 +15,8 @@
  *
 */
 
-#include <cstdint>
-#include <limits>
+#include <charconv>
 #include <sstream>
-#include <stdexcept>
 
 #include "gz/math/SemanticVersion.hh"
 
@@ -247,25 +245,16 @@ bool SemanticVersion::Parse(const std::string &_versionStr)
   int count = 0;
   while (std::getline(is, token, '.'))
   {
-    if (count == 3 || token.empty() ||
-        token.find_first_not_of("0123456789") != std::string::npos)
-    {
-      return false;
-    }
-
-    uint64_t value = 0;
-    try
-    {
-      value = std::stoull(token);
-    }
-    catch (const std::out_of_range &)
-    {
-      return false;
-    }
-    if (value > std::numeric_limits<unsigned int>::max())
+    if (count == 3)
       return false;
 
-    numbers[count++] = static_cast<unsigned int>(value);
+    // std::from_chars doesn't throw, and it rejects empty tokens, signs,
+    // whitespace and values that don't fit in an unsigned int.
+    const char *end = token.data() + token.size();
+    auto [ptr, ec] = std::from_chars(token.data(), end, numbers[count]);
+    if (ec != std::errc() || ptr != end)
+      return false;
+    ++count;
   }
 
   this->dataPtr->maj = numbers[0];
