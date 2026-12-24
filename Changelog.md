@@ -4,6 +4,7 @@
 
 1. Fix Kmeans returning NaN centroids when a cluster receives no
    observations (e.g. duplicate observations seeding duplicate centroids)
+    * [Pull request #928](https://github.com/gazebosim/gz-math/pull/928)
 
 ## Gazebo Math 9.x
 
