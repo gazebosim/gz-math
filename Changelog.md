@@ -2,6 +2,9 @@
 
 ### Gazebo Math 10.0.0 (20XX-XX-XX)
 
+1. Fix Kmeans returning NaN centroids when a cluster receives no
+   observations (e.g. duplicate observations seeding duplicate centroids)
+
 ## Gazebo Math 9.x
 
 ### Gazebo Math 9.0.0 (2025-09-30)

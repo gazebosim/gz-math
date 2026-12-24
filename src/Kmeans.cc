@@ -112,9 +112,13 @@ bool Kmeans::Cluster(int _k,
     this->dataPtr->centroids.push_back(this->dataPtr->obs[i]);
   }
 
-  // Initialize labels.
+  // Initialize labels to an invalid cluster id, so the first assignment
+  // always counts as changed. Initializing to 0 could make the loop
+  // below terminate after a single iteration when every observation is
+  // initially closest to centroid 0 (for example with duplicate
+  // seeded centroids), before the centroids have converged.
   for (auto i = 0u; i < this->dataPtr->obs.size(); ++i)
-    this->dataPtr->labels[i] = 0;
+    this->dataPtr->labels[i] = static_cast<unsigned int>(_k);
 
   do
   {
@@ -139,11 +143,17 @@ bool Kmeans::Cluster(int _k,
       this->dataPtr->counters[label]++;
     }
 
-    // Update the centroids.
+    // Update the centroids. A cluster can receive no observations, for
+    // example when duplicate observations seed duplicate centroids;
+    // keep its previous centroid instead of dividing by a zero counter,
+    // which would turn the centroid into NaN.
     for (auto i = 0u; i < this->dataPtr->centroids.size(); ++i)
     {
-      this->dataPtr->centroids[i] =
-        this->dataPtr->sums[i] / this->dataPtr->counters[i];
+      if (this->dataPtr->counters[i] > 0)
+      {
+        this->dataPtr->centroids[i] =
+          this->dataPtr->sums[i] / this->dataPtr->counters[i];
+      }
     }
   }
   while (changed > (this->dataPtr->obs.size() >> 10)); // NOLINT
