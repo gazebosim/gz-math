@@ -60,6 +60,8 @@ namespace gz::math
     /// The format is major[.minor[.patch]][-prerelease][+build], so minor
     /// and patch are optional and default to 0, e.g. "2" and "2.1" are
     /// read as 2.0.0 and 2.1.0. Surrounding whitespace is ignored.
+    /// The prerelease and build, if given, are dot separated identifiers
+    /// that can't be empty, so "1.0.0-", "1.0.0+" and "1.0.0-a..b" fail.
     /// If parsing fails, this version is left unchanged.
     /// \param[in] _versionStr The version string, such as "1.2.3-pr+123"
     /// \return True on success, false if _versionStr is not a valid
