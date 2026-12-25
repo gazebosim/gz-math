@@ -23,6 +23,20 @@
 using namespace gz;
 using namespace math;
 
+namespace {
+
+/// \brief Check that a prerelease or build string is made of dot separated
+/// identifiers that are not empty. SemVer says "Identifiers MUST NOT be
+/// empty", so "", "alpha.", ".alpha" and "alpha..1" are not valid.
+bool HasNonEmptyIdentifiers(const std::string &_str)
+{
+  if (_str.empty() || _str.front() == '.' || _str.back() == '.')
+    return false;
+  return _str.find("..") == std::string::npos;
+}
+
+}  // namespace
+
 namespace gz
 {
   namespace math
@@ -223,6 +237,8 @@ bool SemanticVersion::Parse(const std::string &_versionStr)
   {
     build = numeric.substr(buildStart + 1);
     numeric.resize(buildStart);
+    if (!HasNonEmptyIdentifiers(build))
+      return false;
   }
 
   // A prerelease starts at the first "-" before the build metadata.
@@ -232,6 +248,8 @@ bool SemanticVersion::Parse(const std::string &_versionStr)
   {
     prerelease = numeric.substr(prereleaseStart + 1);
     numeric.resize(prereleaseStart);
+    if (!HasNonEmptyIdentifiers(prerelease))
+      return false;
   }
 
   // Up to three dot separated numbers: major[.minor[.patch]]. Parse into
