@@ -15,6 +15,7 @@
  *
 */
 
+#include <cmath>
 #include <gtest/gtest.h>
 #include <vector>
 #include "gz/math/Kmeans.hh"
@@ -142,4 +143,36 @@ TEST(KmeansTest, Append)
   // Append an empty vector.
   std::vector<math::Vector3d> emptyVector;
   EXPECT_FALSE(kmeans.AppendObservations(emptyVector));
+}
+
+//////////////////////////////////////////////////
+TEST(KmeansTest, DuplicateObservationsEmptyCluster)
+{
+  // The first k observations seed the centroids, so duplicate
+  // observations seed duplicate centroids and one cluster receives no
+  // points. Its centroid must stay finite instead of becoming NaN
+  // from a division by a zero counter.
+  std::vector<math::Vector3d> obs;
+  obs.push_back(math::Vector3d(1.0, 1.0, 0.0));
+  obs.push_back(math::Vector3d(1.0, 1.0, 0.0));
+  obs.push_back(math::Vector3d(5.0, 1.0, 0.0));
+  obs.push_back(math::Vector3d(5.2, 1.0, 0.0));
+
+  math::Kmeans kmeans(obs);
+  std::vector<math::Vector3d> centroids;
+  std::vector<unsigned int> labels;
+  EXPECT_TRUE(kmeans.Cluster(2, centroids, labels));
+  ASSERT_EQ(centroids.size(), 2u);
+  for (const auto &centroid : centroids)
+  {
+    EXPECT_TRUE(std::isfinite(centroid.X()));
+    EXPECT_TRUE(std::isfinite(centroid.Y()));
+    EXPECT_TRUE(std::isfinite(centroid.Z()));
+  }
+  // Retaining the empty cluster's centroid lets it claim the duplicate
+  // observations on the next iteration, so the two groups separate.
+  ASSERT_EQ(labels.size(), obs.size());
+  EXPECT_EQ(labels[0], labels[1]);
+  EXPECT_EQ(labels[2], labels[3]);
+  EXPECT_NE(labels[0], labels[2]);
 }
