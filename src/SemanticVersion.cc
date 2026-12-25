@@ -15,6 +15,7 @@
  *
 */
 
+#include <charconv>
 #include <sstream>
 
 #include "gz/math/SemanticVersion.hh"
@@ -206,73 +207,60 @@ std::string SemanticVersion::Build() const
 /////////////////////////////////////////////////
 bool SemanticVersion::Parse(const std::string &_versionStr)
 {
-  if (_versionStr.empty())
+  // Ignore surrounding whitespace, e.g. a trailing newline
+  const std::string whitespace = " \t\n\r";
+  const size_t first = _versionStr.find_first_not_of(whitespace);
+  if (first == std::string::npos)
     return false;
+  const size_t last = _versionStr.find_last_not_of(whitespace);
+  std::string numeric = _versionStr.substr(first, last - first + 1);
 
-  size_t numericEnd = _versionStr.size();
-  size_t prereleaseStart = _versionStr.find("-");
-  size_t buildStart = _versionStr.find("+");
-
-  // Build meta data, if present, must be after prerelease string, if
-  // present
-  if (buildStart != std::string::npos &&
-      prereleaseStart != std::string::npos &&
-      buildStart < prereleaseStart)
+  // Build metadata starts at the first "+". It can contain hyphens, as in
+  // "1.0.0+21AF26D3----117B344092BD" from the SemVer spec.
+  std::string build;
+  const size_t buildStart = numeric.find('+');
+  if (buildStart != std::string::npos)
   {
-    return false;
+    build = numeric.substr(buildStart + 1);
+    numeric.resize(buildStart);
   }
 
-  // Check if a prerelease version is present
+  // A prerelease starts at the first "-" before the build metadata.
+  std::string prerelease;
+  const size_t prereleaseStart = numeric.find('-');
   if (prereleaseStart != std::string::npos)
   {
-    // Set the end of the numeric (major.minor.patch) portion to the
-    // start of the prerelease
-    numericEnd = prereleaseStart;
-
-    // Check if build metadata is present
-    if (buildStart != std::string::npos)
-    {
-      // Set prerelease to the portion between "-" and "+"
-      this->dataPtr->prerelease = _versionStr.substr(numericEnd + 1,
-           buildStart - numericEnd - 1);
-
-      // Get the build metadata.
-      this->dataPtr->build = _versionStr.substr(buildStart + 1);
-    }
-    else
-    {
-      // Set prerelease to the portion between "-" and the string's end
-      this->dataPtr->prerelease = _versionStr.substr(numericEnd + 1);
-    }
-  }
-  // Check if build metadata is present
-  else if (buildStart != std::string::npos)
-  {
-    // Set the end of the numeric (major.minor.patch) portion to the
-    // start of the build metadata
-    numericEnd = buildStart;
-    // Pre-release info can't follow the build metadata.
-    this->dataPtr->build = _versionStr.substr(numericEnd + 1);
+    prerelease = numeric.substr(prereleaseStart + 1);
+    numeric.resize(prereleaseStart);
   }
 
-  std::string numeric = _versionStr.substr(0, numericEnd);
+  // Up to three dot separated numbers: major[.minor[.patch]]. Parse into
+  // local variables so that a failed parse leaves this version unchanged.
+  if (numeric.empty() || numeric.back() == '.')
+    return false;
+
+  unsigned int numbers[3] = {0, 0, 0};
   std::istringstream is(numeric);
   std::string token;
-  for (int i = 0; std::getline(is, token, '.'); ++i)
+  int count = 0;
+  while (std::getline(is, token, '.'))
   {
-    switch (i)
-    {
-      default:
-      case 0:
-        this->dataPtr->maj = std::stoi(token);
-        break;
-      case 1:
-        this->dataPtr->min = std::stoi(token);
-        break;
-      case 2:
-        this->dataPtr->patch = std::stoi(token);
-        break;
-    };
+    if (count == 3)
+      return false;
+
+    // std::from_chars doesn't throw, and it rejects empty tokens, signs,
+    // whitespace and values that don't fit in an unsigned int.
+    const char *end = token.data() + token.size();
+    auto [ptr, ec] = std::from_chars(token.data(), end, numbers[count]);
+    if (ec != std::errc() || ptr != end)
+      return false;
+    ++count;
   }
+
+  this->dataPtr->maj = numbers[0];
+  this->dataPtr->min = numbers[1];
+  this->dataPtr->patch = numbers[2];
+  this->dataPtr->prerelease = prerelease;
+  this->dataPtr->build = build;
   return true;
 }
