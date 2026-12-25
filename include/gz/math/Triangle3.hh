@@ -128,8 +128,9 @@ namespace gz::math
     public: bool Contains(const Vector3<T> &_pt) const
     {
       // Make sure the point is on the same plane as the triangle
-      if (Planed(this->Normal()).Side(Vector3d(_pt[0], _pt[1], _pt[2]))
-        == Planed::NO_SIDE)
+      const Vector3<T> diff = _pt - this->pts[0];
+      if (math::equal(
+            this->Normal().Dot(Vector3d(diff[0], diff[1], diff[2])), 0.0))
       {
         Vector3<T> v0 = this->pts[2] - this->pts[0];
         Vector3<T> v1 = this->pts[1] - this->pts[0];
@@ -146,8 +147,9 @@ namespace gz::math
         double u = (dot11 * dot02 - dot01 * dot12) * invDenom;
         double v = (dot00 * dot12 - dot01 * dot02) * invDenom;
 
-        // Check if point is in triangle
-        return (u >= 0) && (v >= 0) && (u + v <= 1);
+        // Check if point is in triangle, with a tolerance for points on an edge
+        const double epsilon = 1e-6;
+        return (u >= -epsilon) && (v >= -epsilon) && (u + v <= 1 + epsilon);
       }
       return false;
     }
@@ -197,14 +199,15 @@ namespace gz::math
         double intersection =
           -norm.Dot(Vector3d(diff[0], diff[1], diff[2])) / denom;
 
-        // Make sure the ray intersects the triangle
-        if (intersection < 1.0 || intersection > _line.Length())
+        // Make sure the line segment reaches the plane of the triangle
+        if (intersection < -1e-6 || intersection > _line.Length() + 1e-6)
           return false;
 
         // Return point of intersection
         _ipt1 = _line[0] + (dir * intersection);
 
-        return true;
+        // The plane is infinite, so check that the point is in the triangle
+        return this->Contains(_ipt1);
       }
       // Line co-planar with triangle
       else

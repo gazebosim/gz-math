@@ -156,6 +156,18 @@ TEST(Triangle3Test, Intersects)
 
   EXPECT_FALSE(tri.Intersects(Line3d(-0.1, 0, 0, -0.1, 1, 0), pt1));
 
+  // The line crosses the plane of the triangle, but outside of the triangle
+  EXPECT_FALSE(tri.Intersects(Line3d(5, 5, -2, 5, 5, 2), pt1));
+  EXPECT_FALSE(tri.Intersects(Line3d(0.6, 0.6, -2, 0.6, 0.6, 2), pt1));
+
+  // The line starts less than 1 away from the triangle
+  EXPECT_TRUE(tri.Intersects(Line3d(0.1, 0.1, -0.5, 0.1, 0.1, 0.5), pt1));
+  EXPECT_EQ(pt1, Vector3d(0.1, 0.1, 0));
+
+  // The line stops before, or starts after, the triangle
+  EXPECT_FALSE(tri.Intersects(Line3d(0.1, 0.1, -0.5, 0.1, 0.1, -0.1), pt1));
+  EXPECT_FALSE(tri.Intersects(Line3d(0.1, 0.1, 0.1, 0.1, 0.1, 0.5), pt1));
+
   // A flat triangle raised along the z-axis
   {
     tri.Set(Vector3d(0, 0, 0.5),
@@ -223,6 +235,20 @@ TEST(Triangle3Test, ContainsPt)
   EXPECT_FALSE(tri.Contains(Vector3d(0, 1.01, 0)));
   EXPECT_FALSE(tri.Contains(Vector3d(0.1, 0.1, 0.1)));
   EXPECT_FALSE(tri.Contains(Vector3d(0.1, 0.1, -0.1)));
+
+  // The plane of the triangle doesn't pass through the origin
+  tri.Set(Vector3d(0, 0, 5), Vector3d(0, 1, 5), Vector3d(1, 0, 5));
+  EXPECT_TRUE(tri.Contains(tri[0]));
+  EXPECT_TRUE(tri.Contains(tri[1]));
+  EXPECT_TRUE(tri.Contains(tri[2]));
+  EXPECT_TRUE(tri.Contains(Vector3d(0.2, 0.2, 5)));
+  EXPECT_FALSE(tri.Contains(Vector3d(0.2, 0.2, 4.9)));
+  EXPECT_FALSE(tri.Contains(Vector3d(0.6, 0.6, 5)));
+
+  // An angled triangle
+  tri.Set(Vector3d(3, 1, 0), Vector3d(-2, -2, -4), Vector3d(-4, -4, -3));
+  EXPECT_TRUE(tri.Contains(tri[0] * 0.4 + tri[1] * 0.27 + tri[2] * 0.33));
+  EXPECT_FALSE(tri.Contains(tri[0] * -0.5 + tri[1] * 0.75 + tri[2] * 0.75));
 }
 
 /////////////////////////////////////////////////
