@@ -116,6 +116,11 @@ bool DiffDriveOdometry::Initialized() const
 bool DiffDriveOdometry::Update(const Angle &_leftPos, const Angle &_rightPos,
                       const clock::time_point &_time)
 {
+  if (!this->dataPtr->initialized)
+  {
+    return false;
+  }
+
   // Compute x, y and heading using velocity
   const std::chrono::duration<double> dt =
     _time - this->dataPtr->lastUpdateTime;
