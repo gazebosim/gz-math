@@ -156,6 +156,11 @@ bool MecanumDriveOdometry::Update(const Angle &_frontLeftPos,
   const Angle &_frontRightPos, const Angle &_backLeftPos,
   const Angle &_backRightPos, const clock::time_point &_time)
 {
+  if (!this->dataPtr->initialized)
+  {
+    return false;
+  }
+
   // Compute x, y and heading using velocity
   const std::chrono::duration<double> dt =
     _time - this->dataPtr->lastUpdateTime;
