@@ -127,39 +127,34 @@ namespace gz
     std::string timePointToString(
         const std::chrono::steady_clock::time_point &_point)
     {
-      auto duration = _point - secNsecToTimePoint(0, 0);
-      auto cleanDuration = breakDownDurations<days,
-                                              std::chrono::hours,
-                                              std::chrono::minutes,
-                                              std::chrono::seconds,
-                                              std::chrono::milliseconds>(
-                                                duration);
-      std::ostringstream output_string;
-      output_string << std::setw(2) << std::setfill('0')
-                    << std::get<0>(cleanDuration).count() << " "
-                    << std::setw(2) << std::setfill('0')
-                    << std::get<1>(cleanDuration).count() << ":"
-                    << std::setw(2) << std::setfill('0')
-                    << std::get<2>(cleanDuration).count() << ":"
-                    << std::setfill('0') << std::setw(6)
-                    << std::fixed << std::setprecision(3)
-                    << std::get<3>(cleanDuration).count() +
-                       std::get<4>(cleanDuration).count()/1000.0;
-      return output_string.str();
+      return durationToString(_point - secNsecToTimePoint(0, 0));
     }
 
     /////////////////////////////////////////////
     std::string durationToString(
         const std::chrono::steady_clock::duration &_duration)
     {
+      // days has an unsigned rep, so break down the absolute value and put
+      // the sign in front. Otherwise -1s is printed as "213503 23:34:32.209".
+      // Only whole milliseconds are printed, so less than 1ms has no sign.
+      auto duration =
+        std::chrono::duration_cast<std::chrono::milliseconds>(_duration);
+      std::string sign;
+      if (duration.count() < 0)
+      {
+        sign = "-";
+        duration = -duration;
+      }
+
       auto cleanDuration = breakDownDurations<days,
                                               std::chrono::hours,
                                               std::chrono::minutes,
                                               std::chrono::seconds,
                                               std::chrono::milliseconds>(
-                                                _duration);
+                                                duration);
       std::ostringstream outputString;
-      outputString << std::setw(2) << std::setfill('0')
+      outputString << sign
+                    << std::setw(2) << std::setfill('0')
                     << std::get<0>(cleanDuration).count() << " "
                     << std::setw(2) << std::setfill('0')
                     << std::get<1>(cleanDuration).count() << ":"
