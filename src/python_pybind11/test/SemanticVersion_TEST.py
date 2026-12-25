@@ -174,7 +174,13 @@ class TestSemanticVersion(unittest.TestCase):
     def test_parse(self):
         a = SemanticVersion()
         self.assertFalse(a.parse(""))
-        self.assertFalse(a.parse("0.1.2+1-1"))
+        # build metadata can contain hyphens
+        self.assertTrue(a.parse("0.1.2+1-1"))
+        self.assertEqual(a.build(), "1-1")
+        # invalid numbers return False instead of raising
+        self.assertFalse(a.parse("a.b.c"))
+        self.assertFalse(a.parse("1.2.3.4"))
+        self.assertEqual(a.version(), "0.1.2+1-1")
 
     def test_constructor(self):
         a = SemanticVersion()
