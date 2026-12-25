@@ -229,7 +229,9 @@ TEST(SemVerTest, ParseInvalid)
   // These return false instead of throwing, and leave the version unchanged
   for (const char *str : {"a.b.c", "1..3", "1.2.x", "1.2.", ".1.2",
       "1.2.3.4", "-1.2.3", "1. 2.3", "+1", "99999999999.0.0",
-      "4294967296.0.0"})
+      "4294967296.0.0", "1.0.0-", "1.0.0+", "1.0.0-+b", "1.0.0-pr+",
+      "1.0.0-alpha.", "1.0.0-.alpha", "1.0.0-alpha..1", "1.0.0+b.",
+      "1.0.0+.b", "1.0.0+b..1"})
   {
     EXPECT_FALSE(a.Parse(str)) << str;
     EXPECT_EQ(a.Version(), version) << str;
@@ -240,6 +242,11 @@ TEST(SemVerTest, ParseInvalid)
 
   EXPECT_TRUE(a.Parse("4294967295.0.0"));
   EXPECT_EQ(a.Major(), 4294967295u);
+
+  // Dot separated identifiers that aren't empty are still fine
+  EXPECT_TRUE(a.Parse("1.0.0-alpha.1+exp.sha.5114f85"));
+  EXPECT_EQ(a.Prerelease(), "alpha.1");
+  EXPECT_EQ(a.Build(), "exp.sha.5114f85");
 }
 
 /////////////////////////////////////////////////
