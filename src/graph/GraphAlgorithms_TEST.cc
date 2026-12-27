@@ -788,3 +788,108 @@ TEST(GraphAlgorithmsTree, DescendantsSet_InvalidVertex)
 
   EXPECT_TRUE(DescendantsSet(g, 99u).empty());
 }
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot returns kNullId for an empty graph.
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_EmptyGraph)
+{
+  DirectedGraph<int, double> g;
+  EXPECT_EQ(DirectedTreeRoot(g), kNullId);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot returns the sole vertex when there are
+// no edges.
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_SingleVertex)
+{
+  DirectedGraph<int, double> g;
+  g.AddVertex("v0", 0, 0);
+  EXPECT_EQ(DirectedTreeRoot(g), 0u);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot rejects a self-loop.
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_SelfLoop)
+{
+  DirectedGraph<int, double> g;
+  g.AddVertex("v0", 0, 0);
+  g.AddEdge({0, 0}, 0.0);
+  EXPECT_EQ(DirectedTreeRoot(g), kNullId);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot returns the root of a valid directed tree.
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_ValidTree)
+{
+  // 0 -> 1 -> 3
+  //   -> 2
+  DirectedGraph<int, double> g;
+  for (int i = 0; i < 4; ++i)
+    g.AddVertex("v" + std::to_string(i), i, i);
+  g.AddEdge({0, 1}, 0.0);
+  g.AddEdge({0, 2}, 0.0);
+  g.AddEdge({1, 3}, 0.0);
+
+  EXPECT_EQ(DirectedTreeRoot(g), 0u);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot rejects a forest (multiple roots).
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_Forest)
+{
+  // 0 -> 1,  2 -> 3
+  DirectedGraph<int, double> g;
+  for (int i = 0; i < 4; ++i)
+    g.AddVertex("v" + std::to_string(i), i, i);
+  g.AddEdge({0, 1}, 0.0);
+  g.AddEdge({2, 3}, 0.0);
+
+  EXPECT_EQ(DirectedTreeRoot(g), kNullId);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot rejects a diamond DAG (InDegree > 1).
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_DiamondDAG)
+{
+  // 0 -> 1 -> 3
+  //   -> 2 -> 3
+  DirectedGraph<int, double> g;
+  for (int i = 0; i < 4; ++i)
+    g.AddVertex("v" + std::to_string(i), i, i);
+  g.AddEdge({0, 1}, 0.0);
+  g.AddEdge({0, 2}, 0.0);
+  g.AddEdge({1, 3}, 0.0);
+  g.AddEdge({2, 3}, 0.0);
+
+  EXPECT_EQ(DirectedTreeRoot(g), kNullId);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot rejects a pure cycle (no root).
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_PureCycle)
+{
+  // 0 -> 1 -> 0
+  DirectedGraph<int, double> g;
+  g.AddVertex("v0", 0, 0);
+  g.AddVertex("v1", 1, 1);
+  g.AddEdge({0, 1}, 0.0);
+  g.AddEdge({1, 0}, 0.0);
+
+  EXPECT_EQ(DirectedTreeRoot(g), kNullId);
+}
+
+/////////////////////////////////////////////////
+// Tree algorithm: DirectedTreeRoot rejects a valid tree with a disconnected
+// cycle (all in-degrees are 0 or 1, single root, but not all reachable).
+TEST(GraphAlgorithmsTree, DirectedTreeRoot_TreeWithDisconnectedCycle)
+{
+  // 0 -> 1   and   2 -> 3 -> 2
+  DirectedGraph<int, double> g;
+  for (int i = 0; i < 4; ++i)
+    g.AddVertex("v" + std::to_string(i), i, i);
+  g.AddEdge({0, 1}, 0.0);
+  g.AddEdge({2, 3}, 0.0);
+  g.AddEdge({3, 2}, 0.0);
+
+  EXPECT_EQ(DirectedTreeRoot(g), kNullId);
+}
