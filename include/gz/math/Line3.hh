@@ -179,31 +179,19 @@ namespace gz::math
       // and the closest point in the provided line.
       if (std::abs(denom) < _epsilon)
       {
-        double d1 = this->pts[0].Distance(_line[0]);
-        double d2 = this->pts[0].Distance(_line[1]);
+        // Two parallel segments are always closest at an end point of one of
+        // them, so check all four.
+        _result.Set(this->pts[0], _line.ClosestPoint(this->pts[0]));
 
-        double d3 = this->pts[1].Distance(_line[0]);
-        double d4 = this->pts[1].Distance(_line[1]);
+        const Line3<T> candidates[] = {
+          Line3<T>(this->pts[1], _line.ClosestPoint(this->pts[1])),
+          Line3<T>(this->ClosestPoint(_line[0]), _line[0]),
+          Line3<T>(this->ClosestPoint(_line[1]), _line[1])};
 
-        if (d1 <= d2 && d1 <= d3 && d1 <= d4)
+        for (const auto &candidate : candidates)
         {
-          _result.SetA(this->pts[0]);
-          _result.SetB(_line[0]);
-        }
-        else if (d2 <= d3 && d2 <= d4)
-        {
-          _result.SetA(this->pts[0]);
-          _result.SetB(_line[1]);
-        }
-        else if (d3 <= d4)
-        {
-          _result.SetA(this->pts[1]);
-          _result.SetB(_line[0]);
-        }
-        else
-        {
-          _result.SetA(this->pts[1]);
-          _result.SetB(_line[1]);
+          if (candidate.Length() < _result.Length())
+            _result = candidate;
         }
 
         return true;
@@ -212,7 +200,15 @@ namespace gz::math
       double numer = d1343 * d4321 - d1321 * d4343;
 
       double mua = clamp(numer / denom, 0.0, 1.0);
-      double mub = clamp((d1343 + d4321 * mua) / d4343, 0.0, 1.0);
+      double mub = (d1343 + d4321 * mua) / d4343;
+
+      // If the closest point is past an end of _line, then use that end, and
+      // find the point on this line that is closest to it.
+      if (mub < 0.0 || mub > 1.0)
+      {
+        mub = clamp(mub, 0.0, 1.0);
+        mua = clamp((d4321 * mub - d1321) / d2121, 0.0, 1.0);
+      }
 
       _result.Set(this->pts[0] + (p21 * static_cast<T>(mua)),
                   _line[0] + (p43 * static_cast<T>(mub)));
@@ -301,21 +297,25 @@ namespace gz::math
       // Handle special case when lines are parallel
       if (this->Parallel(_line, _epsilon))
       {
-        // Check if _line's starting point is on the line.
-        if (this->Within(_line[0], _epsilon))
+        // Check if an end point of one line is on the other line.
+        if (_line[0].Distance(this->ClosestPoint(_line[0])) <= _epsilon)
         {
           _pt = _line[0];
           return true;
         }
-        // Check if _line's ending point is on the line.
-        else if (this->Within(_line[1], _epsilon))
+        if (_line[1].Distance(this->ClosestPoint(_line[1])) <= _epsilon)
         {
           _pt = _line[1];
           return true;
         }
-        // Otherwise return false.
-        else
-          return false;
+        // This line can be completely inside of _line.
+        if (this->pts[0].Distance(_line.ClosestPoint(this->pts[0])) <=
+            _epsilon)
+        {
+          _pt = this->pts[0];
+          return true;
+        }
+        return false;
       }
 
       // Get the line that is the shortest distance between this and _line
@@ -390,6 +390,24 @@ namespace gz::math
     {
       _out << _line[0] << " " << _line[1];
       return _out;
+    }
+
+    /// \brief Get the point on this line segment that is closest to a point.
+    /// \param[in] _pt The point.
+    /// \return The closest point, which can be one of the end points.
+    private: math::Vector3<T> ClosestPoint(const math::Vector3<T> &_pt) const
+    {
+      const math::Vector3<T> line = this->pts[1] - this->pts[0];
+      const double lengthSquared = line.Dot(line);
+      if (lengthSquared <= 0.0)
+        return this->pts[0];
+
+      const double t = clamp(
+          (_pt - this->pts[0]).Dot(line) / lengthSquared, 0.0, 1.0);
+      return math::Vector3<T>(
+          static_cast<T>(this->pts[0].X() + line.X() * t),
+          static_cast<T>(this->pts[0].Y() + line.Y() * t),
+          static_cast<T>(this->pts[0].Z() + line.Z() * t));
     }
 
     /// \brief Vector for storing the start and end points of the line
