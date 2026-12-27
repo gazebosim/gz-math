@@ -386,6 +386,14 @@ TEST(Line3Test, Intersect)
         math::Line3d(0, 0, 0, 5, 5, 5), pt));
   EXPECT_EQ(pt, math::Vector3d(1, 1, 1));
 
+  // Float coordinates that can't be represented exactly
+  for (int i = 1; i < 10; ++i)
+  {
+    const float f = 12.34f * static_cast<float>(i);
+    EXPECT_TRUE(math::Line3f(0, 0, 0, 123.4f, 370.2f, 246.8f).Intersect(
+          math::Line3f(f, 3 * f, 2 * f, 246.8f, 740.4f, 493.6f))) << i;
+  }
+
   // Parallel overlapping line where _line[0] is within this line
   EXPECT_TRUE(line.Intersect(math::Line3d(0, 0.5, 0, 0, 2, 0), pt));
   EXPECT_EQ(pt, math::Vector3d(0, 0.5, 0));

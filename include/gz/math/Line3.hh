@@ -18,6 +18,8 @@
 #define GZ_MATH_LINE3_HH_
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <gz/math/Vector3.hh>
 #include <gz/math/config.hh>
 
@@ -294,29 +296,27 @@ namespace gz::math
     public: bool Intersect(const Line3<T> &_line, math::Vector3<T> &_pt,
                            double _epsilon = 1e-6) const
     {
-      // Handle special case when lines are parallel
-      if (this->Parallel(_line, _epsilon))
+      // The lines intersect if an end point of one is on the other. This also
+      // covers all parallel lines that intersect.
+      for (const auto &pt : {_line[0], _line[1]})
       {
-        // Check if an end point of one line is on the other line.
-        if (_line[0].Distance(this->ClosestPoint(_line[0])) <= _epsilon)
+        if (this->Touches(pt, _epsilon))
         {
-          _pt = _line[0];
+          _pt = pt;
           return true;
         }
-        if (_line[1].Distance(this->ClosestPoint(_line[1])) <= _epsilon)
-        {
-          _pt = _line[1];
-          return true;
-        }
-        // This line can be completely inside of _line.
-        if (this->pts[0].Distance(_line.ClosestPoint(this->pts[0])) <=
-            _epsilon)
-        {
-          _pt = this->pts[0];
-          return true;
-        }
-        return false;
       }
+      for (const auto &pt : this->pts)
+      {
+        if (_line.Touches(pt, _epsilon))
+        {
+          _pt = pt;
+          return true;
+        }
+      }
+
+      if (this->Parallel(_line, _epsilon))
+        return false;
 
       // Get the line that is the shortest distance between this and _line
       math::Line3<T> distLine;
@@ -408,6 +408,38 @@ namespace gz::math
           static_cast<T>(this->pts[0].X() + line.X() * t),
           static_cast<T>(this->pts[0].Y() + line.Y() * t),
           static_cast<T>(this->pts[0].Z() + line.Z() * t));
+    }
+
+    /// \brief Check if a point is on this line segment, using the distance to
+    /// the segment.
+    /// \param[in] _pt The point to check.
+    /// \param[in] _epsilon The largest distance that counts as touching. It is
+    /// increased if the coordinates are too large to be that accurate in T.
+    /// \return True if the point is on the segment.
+    private: bool Touches(const math::Vector3<T> &_pt, double _epsilon) const
+    {
+      double size = 0.0;
+      for (const auto &p : {this->pts[0], this->pts[1], _pt})
+      {
+        size = std::max(size, std::abs(static_cast<double>(p.X())));
+        size = std::max(size, std::abs(static_cast<double>(p.Y())));
+        size = std::max(size, std::abs(static_cast<double>(p.Z())));
+      }
+      const double tolerance = std::max(_epsilon,
+          4.0 * static_cast<double>(std::numeric_limits<T>::epsilon()) * size);
+
+      const Vector3d start(
+          this->pts[0].X(), this->pts[0].Y(), this->pts[0].Z());
+      const Vector3d line =
+        Vector3d(this->pts[1].X(), this->pts[1].Y(), this->pts[1].Z()) - start;
+      const Vector3d pt = Vector3d(_pt.X(), _pt.Y(), _pt.Z()) - start;
+
+      const double lengthSquared = line.Dot(line);
+      double t = 0.0;
+      if (lengthSquared > 0.0)
+        t = clamp(pt.Dot(line) / lengthSquared, 0.0, 1.0);
+
+      return pt.Distance(line * t) <= tolerance;
     }
 
     /// \brief Vector for storing the start and end points of the line
