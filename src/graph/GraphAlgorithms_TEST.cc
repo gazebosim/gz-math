@@ -788,3 +788,72 @@ TEST(GraphAlgorithmsTree, DescendantsSet_InvalidVertex)
 
   EXPECT_TRUE(DescendantsSet(g, 99u).empty());
 }
+
+/////////////////////////////////////////////////
+TEST(GraphAlgorithmsCycles, UndirectedCycles)
+{
+  // Empty graph -> no cycles.
+  UndirectedGraph<int, int> emptyGraph;
+  EXPECT_FALSE(HasCycles(emptyGraph));
+
+  // Single vertex -> no cycles.
+  UndirectedGraph<int, int> singleVertex;
+  singleVertex.AddVertex("v0", 0, 0);
+  EXPECT_FALSE(HasCycles(singleVertex));
+
+  // Self-loop -> cycle.
+  UndirectedGraph<int, int> selfLoop;
+  selfLoop.AddVertex("v0", 0, 0);
+  selfLoop.AddEdge({0, 0}, 1);
+  EXPECT_TRUE(HasCycles(selfLoop));
+
+  // Simple tree / path (0 - 1 - 2) -> no cycles.
+  UndirectedGraph<int, int> path;
+  path.AddVertex("v0", 0, 0);
+  path.AddVertex("v1", 1, 1);
+  path.AddVertex("v2", 2, 2);
+  path.AddEdge({0, 1}, 1);
+  path.AddEdge({1, 2}, 1);
+  EXPECT_FALSE(HasCycles(path));
+
+  // Disconnected forest (0 - 1 and 2 - 3) -> no cycles.
+  UndirectedGraph<int, int> forest;
+  forest.AddVertex("v0", 0, 0);
+  forest.AddVertex("v1", 1, 1);
+  forest.AddVertex("v2", 2, 2);
+  forest.AddVertex("v3", 3, 3);
+  forest.AddEdge({0, 1}, 1);
+  forest.AddEdge({2, 3}, 1);
+  EXPECT_FALSE(HasCycles(forest));
+
+  // Triangle (0 - 1 - 2 - 0) -> cycle.
+  UndirectedGraph<int, int> triangle;
+  triangle.AddVertex("v0", 0, 0);
+  triangle.AddVertex("v1", 1, 1);
+  triangle.AddVertex("v2", 2, 2);
+  triangle.AddEdge({0, 1}, 1);
+  triangle.AddEdge({1, 2}, 1);
+  triangle.AddEdge({2, 0}, 1);
+  EXPECT_TRUE(HasCycles(triangle));
+
+  // Tree plus a disconnected cycle (0 - 1 and 2 - 3 - 4 - 2) -> cycle.
+  UndirectedGraph<int, int> disconnectedCycle;
+  disconnectedCycle.AddVertex("v0", 0, 0);
+  disconnectedCycle.AddVertex("v1", 1, 1);
+  disconnectedCycle.AddVertex("v2", 2, 2);
+  disconnectedCycle.AddVertex("v3", 3, 3);
+  disconnectedCycle.AddVertex("v4", 4, 4);
+  disconnectedCycle.AddEdge({0, 1}, 1);
+  disconnectedCycle.AddEdge({2, 3}, 1);
+  disconnectedCycle.AddEdge({3, 4}, 1);
+  disconnectedCycle.AddEdge({4, 2}, 1);
+  EXPECT_TRUE(HasCycles(disconnectedCycle));
+
+  // Parallel edges between two vertices -> cycle.
+  UndirectedGraph<int, int> parallel;
+  parallel.AddVertex("v0", 0, 0);
+  parallel.AddVertex("v1", 1, 1);
+  parallel.AddEdge({0, 1}, 1);
+  parallel.AddEdge({0, 1}, 2);
+  EXPECT_TRUE(HasCycles(parallel));
+}

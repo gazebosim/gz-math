@@ -539,6 +539,63 @@ namespace graph
     }
     return out;
   }
+
+  /// \brief Check whether an undirected graph contains any cycle.
+  ///
+  /// Uses iterative depth-first search across all connected components in
+  /// O(V + E) time. Tracking the parent edge id rather than just the parent
+  /// vertex ensures self-loops and parallel edges are also detected as cycles.
+  ///
+  /// \param[in] _graph Undirected graph to inspect.
+  /// \return True if the graph contains at least one cycle, false otherwise.
+  template <typename V, typename E>
+  bool HasCycles(const UndirectedGraph<V, E> &_graph)
+  {
+    std::unordered_set<VertexId> visited;
+
+    for (auto const &vertexPair : _graph.Vertices())
+    {
+      const VertexId start = vertexPair.first;
+      if (visited.count(start) > 0)
+        continue;
+
+      // Stack holds {current vertex id, parent edge id}.
+      std::stack<std::pair<VertexId, EdgeId>> pending;
+      pending.push({start, kNullId});
+
+      while (!pending.empty())
+      {
+        const VertexId curr = pending.top().first;
+        const EdgeId parentEdge = pending.top().second;
+        pending.pop();
+
+        // Already visited via another path -> cycle found.
+        if (visited.count(curr) > 0)
+          return true;
+
+        visited.insert(curr);
+
+        for (auto const &edgePair : _graph.IncidentsFrom(curr))
+        {
+          const EdgeId edgeId = edgePair.first;
+          if (edgeId == parentEdge)
+            continue;
+
+          const VertexId neighbor = edgePair.second.get().From(curr);
+          if (neighbor == kNullId)
+            continue;
+
+          // Self-loop or back-edge to an already visited vertex -> cycle found.
+          if (neighbor == curr || visited.count(neighbor) > 0)
+            return true;
+
+          pending.push({neighbor, edgeId});
+        }
+      }
+    }
+
+    return false;
+  }
 }  // namespace graph
 }  // namespace GZ_MATH_VERSION_NAMESPACE
 }  // namespace gz::math
