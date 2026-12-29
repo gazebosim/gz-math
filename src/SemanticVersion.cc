@@ -23,9 +23,6 @@
 using namespace gz;
 using namespace math;
 
-<<<<<<< HEAD
-namespace ignition
-=======
 namespace {
 
 /// \brief Check that a prerelease or build string is made of dot separated
@@ -40,8 +37,7 @@ bool HasNonEmptyIdentifiers(const std::string &_str)
 
 }  // namespace
 
-namespace gz
->>>>>>> d9c1263 (Reject empty prerelease and build identifiers in SemanticVersion::Parse (#929))
+namespace ignition
 {
   namespace math
   {
