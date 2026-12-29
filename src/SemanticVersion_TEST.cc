@@ -193,7 +193,67 @@ TEST(SemVerTest, Parse)
 {
   SemanticVersion a;
   EXPECT_FALSE(a.Parse(""));
-  EXPECT_FALSE(a.Parse("0.1.2+1-1"));
+  EXPECT_FALSE(a.Parse(" "));
+
+  // Build metadata can contain hyphens
+  EXPECT_TRUE(a.Parse("0.1.2+1-1"));
+  EXPECT_EQ(a.Version(), "0.1.2+1-1");
+  EXPECT_TRUE(a.Prerelease().empty());
+  EXPECT_EQ(a.Build(), "1-1");
+
+  EXPECT_TRUE(a.Parse("1.0.0+21AF26D3----117B344092BD"));
+  EXPECT_TRUE(a.Prerelease().empty());
+  EXPECT_EQ(a.Build(), "21AF26D3----117B344092BD");
+
+  EXPECT_TRUE(a.Parse("1.0.0-x-y.1+b-1"));
+  EXPECT_EQ(a.Prerelease(), "x-y.1");
+  EXPECT_EQ(a.Build(), "b-1");
+
+  // Minor and patch default to zero
+  EXPECT_TRUE(a.Parse("2"));
+  EXPECT_EQ(a.Version(), "2.0.0");
+  EXPECT_TRUE(a.Parse("2.1"));
+  EXPECT_EQ(a.Version(), "2.1.0");
+
+  // Surrounding whitespace is ignored
+  EXPECT_TRUE(a.Parse(" 1.2.3\n"));
+  EXPECT_EQ(a.Version(), "1.2.3");
+}
+
+/////////////////////////////////////////////////
+TEST(SemVerTest, ParseInvalid)
+{
+  SemanticVersion a("1.2.3-pr+b");
+  const std::string version = a.Version();
+
+  // These return false instead of throwing, and leave the version unchanged
+  for (const char *str : {"a.b.c", "1..3", "1.2.x", "1.2.", ".1.2",
+      "1.2.3.4", "-1.2.3", "1. 2.3", "+1", "99999999999.0.0",
+      "4294967296.0.0"})
+  {
+    EXPECT_FALSE(a.Parse(str)) << str;
+    EXPECT_EQ(a.Version(), version) << str;
+  }
+
+  EXPECT_NO_THROW(SemanticVersion("1.2.x"));
+  EXPECT_EQ(SemanticVersion("1.2.x").Version(), "0.0.0");
+
+  EXPECT_TRUE(a.Parse("4294967295.0.0"));
+  EXPECT_EQ(a.Major(), 4294967295u);
+}
+
+/////////////////////////////////////////////////
+TEST(SemVerTest, ParseResets)
+{
+  // A new version without prerelease or build doesn't keep the old ones
+  SemanticVersion a("1.0.0-alpha+b1");
+  EXPECT_TRUE(a.Parse("2.0.0"));
+  EXPECT_EQ(a.Version(), "2.0.0");
+  EXPECT_TRUE(a.Prerelease().empty());
+  EXPECT_TRUE(a.Build().empty());
+
+  EXPECT_TRUE(a.Parse("3"));
+  EXPECT_EQ(a.Version(), "3.0.0");
 }
 
 /////////////////////////////////////////////////
