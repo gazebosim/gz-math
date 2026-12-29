@@ -132,6 +132,16 @@ release will remove the deprecated code.
       `0.1`, matching C++ `MassMatrix3::ValidMoments()`. See
       [#808](https://github.com/gazebosim/gz-math/issues/808).
 
+1. **Python `Line2` and `Line3` methods**
+    + Required geometry arguments (`_pt` and `_line`) no longer have Python
+      default values, matching the C++ API. Calls omitting required arguments
+      (for example `line.parallel()`, `line.collinear()`, `line.within()`,
+      `line.on_segment()`, `line.intersect()`, or `line.coplanar()`) now raise
+      `TypeError`, while optional `_epsilon` arguments retain their default of
+      `1e-6`. In the `Line2.collinear(line, epsilon)` overload, the keyword
+      name for the line argument also changed from `_pt` to `_line`. See
+      [#808](https://github.com/gazebosim/gz-math/issues/808).
+
 ## Gazebo Math 8.X to 9.X
 
 1. **SphericalCoordinates.hh**
