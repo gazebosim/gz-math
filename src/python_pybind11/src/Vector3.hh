@@ -111,6 +111,10 @@ void helpDefineMathVector3(py::module &m, const std::string &typestr)
          "passed in vector")
     .def("min", py::overload_cast<>(&Class::Min, py::const_),
          "Get the minimum value in the vector")
+    .def("max_abs", &Class::MaxAbs,
+         "Get the maximum absolute value in the vector")
+    .def("min_abs", &Class::MinAbs,
+         "Get the minimum absolute value in the vector")
     .def(py::self + py::self)
     .def(py::self += py::self)
     .def(py::self + T())
