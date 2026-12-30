@@ -160,6 +160,11 @@ bool MecanumDriveOdometry::Update(const Angle &_frontLeftPos,
   const std::chrono::duration<double> dt =
     _time - this->dataPtr->lastUpdateTime;
 
+  // We cannot estimate the speed if the time interval is zero (or near
+  // zero).
+  if (equal(0.0, dt.count()))
+    return false;
+
   // Get current wheel joint positions:
   const double frontLeftWheelCurPos =
     *_frontLeftPos * this->dataPtr->leftWheelRadius;
@@ -203,11 +208,6 @@ bool MecanumDriveOdometry::Update(const Angle &_frontLeftPos,
     - backLeftWheelEstVel + backRightWheelEstVel) * angularConst;
 
   this->dataPtr->IntegrateExact(linear, lateral, angular);
-
-  // We cannot estimate the speed if the time interval is zero (or near
-  // zero).
-  if (equal(0.0, dt.count()))
-    return false;
 
   this->dataPtr->lastUpdateTime = _time;
 
