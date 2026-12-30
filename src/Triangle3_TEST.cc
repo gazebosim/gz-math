@@ -212,6 +212,14 @@ TEST(Triangle3Test, Intersects)
     EXPECT_TRUE(tri.Intersects(Line3d(0.5, 0.5, 2, 0.5, 0.5, 0), pt1));
     EXPECT_EQ(pt1, Vector3d(0.5, 0.5, 0));
   }
+
+  // Far from the origin, float rounding is larger than 1e-6
+  {
+    Triangle3f triF({1, 500, 0}, {0, 501, 0}, {0, 500, 1});
+    Vector3f ptF;
+    EXPECT_TRUE(triF.Intersects(
+      Line3f({-0.7f, 499.3f, -0.6f}, {1.3f, 501.3f, 1.4f}), ptF));
+  }
 }
 
 /////////////////////////////////////////////////
