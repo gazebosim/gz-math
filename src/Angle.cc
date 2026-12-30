@@ -164,7 +164,7 @@ bool Angle::operator<(const Angle &_angle) const
 //////////////////////////////////////////////////
 bool Angle::operator<=(const Angle &_angle) const
 {
-  return this->value < _angle.value || equal(this->value, _angle.value);
+  return *this < _angle || *this == _angle;
 }
 
 //////////////////////////////////////////////////
@@ -176,7 +176,7 @@ bool Angle::operator>(const Angle &_angle) const
 //////////////////////////////////////////////////
 bool Angle::operator>=(const Angle &_angle) const
 {
-  return this->value > _angle.value || equal(this->value, _angle.value);
+  return *this > _angle || *this == _angle;
 }
 
 //////////////////////////////////////////////////
