@@ -270,6 +270,49 @@ std::optional<Vector3<T>>
     return this->rotOffset.RotateVector(Vector3<T>(cx, cy, 0));
   }
 
+  const T halfSpan = std::abs(nz) / nxy * halfLen;
+  if (halfSpan > 0 && halfSpan <= static_cast<T>(1e-3) * r)
+  {
+    // When the cut changes by very little across the cylinder, subtracting
+    // the antiderivatives below loses precision. Integrate the slices in
+    // normalized axial coordinates instead, reflecting z when nz is negative.
+    const T offset = d / nxy;
+    const T wetEnd = std::clamp((offset - r) / halfSpan, T(-1), T(1));
+    const T dryStart = std::clamp((offset + r) / halfSpan, T(-1), T(1));
+    if (dryStart <= -1)
+      return std::nullopt;
+    if (wetEnd >= 1)
+      return this->Centroid();
+
+    // Integrate the fully wet interval exactly. Quadrature is only needed
+    // between the two clipping points, where each section is a segment.
+    T areaIntegral = fullArea * (wetEnd + 1);
+    T axialMoment = areaIntegral * (wetEnd - 1) / 2;
+    T transverseMoment = 0;
+    const T midpoint = (wetEnd + dryStart) / 2;
+    const T halfWidth = (dryStart - wetEnd) / 2;
+    for (int i = 0; i < 10; ++i)
+    {
+      const T z = midpoint + halfWidth * static_cast<T>(detail::gl10Nodes[i]);
+      const T p = std::clamp(
+          static_cast<T>(std::fma(-halfSpan, z, offset)), -r, r);
+      const T weight = halfWidth * static_cast<T>(detail::gl10Weights[i]);
+      const T area = std::max(T(0), detail::circSegArea(p, r));
+      const T chordSquared = (r - p) * (r + p);
+      areaIntegral += weight * area;
+      axialMoment += weight * z * area;
+      transverseMoment -= weight * (static_cast<T>(2) / 3) * chordSquared
+          * std::sqrt(chordSquared);
+    }
+    if (areaIntegral <= 0)
+      return std::nullopt;
+
+    const T perpendicular = transverseMoment / areaIntegral;
+    const T cz = std::copysign(halfLen, nz) * axialMoment / areaIntegral;
+    return this->rotOffset.RotateVector(
+        Vector3<T>(nx / nxy * perpendicular, ny / nxy * perpendicular, cz));
+  }
+
   // General case
   auto p1 = (d + nz * halfLen) / nxy;
   auto p2 = (d - nz * halfLen) / nxy;

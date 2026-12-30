@@ -315,6 +315,46 @@ TEST(CylinderTest, CenterOfVolumeBelow)
 }
 
 //////////////////////////////////////////////////
+TEST(CylinderTest, CenterOfVolumeBelowNearlyParallelPlane)
+{
+  const double radius = 0.05;
+  const double halfLength = 0.2;
+  const math::Cylinderd cyl(2 * halfLength, radius);
+
+  for (const double offset : {-0.02, 0.0, 0.015})
+  {
+    const double chordHalf = std::sqrt(radius * radius - offset * offset);
+    const double area = radius * radius * std::acos(-offset / radius)
+        + offset * chordHalf;
+    const auto vertical = cyl.CenterOfVolumeBelow(
+        math::Planed(math::Vector3d::UnitX, offset));
+    ASSERT_TRUE(vertical.has_value());
+
+    for (const double tilt : {-1e-6, -1e-12, 1e-15, 1e-12, 1e-8, 1e-6})
+    {
+      SCOPED_TRACE(testing::Message()
+          << "offset=" << offset << " tilt=" << tilt);
+      const auto center = cyl.CenterOfVolumeBelow(
+          math::Planed(math::Vector3d(1, 0, tilt), offset));
+      ASSERT_TRUE(center.has_value());
+      // To first order, the tilt changes the slice area by -tilt*z*A'(p).
+      const double expectedZ = -tilt * halfLength * halfLength
+          * (2 * chordHalf) / (3 * area);
+      EXPECT_NEAR(expectedZ, center->Z(), 2e-14);
+      EXPECT_NEAR(vertical->X(), center->X(), 1e-10);
+      EXPECT_NEAR(0.0, center->Y(), 1e-12);
+    }
+  }
+
+  // At a tangent cut, the small submerged segment has area proportional to
+  // (-z)^(3/2) to first order, so its axial centroid tends to -5*halfLength/7.
+  const auto sliver = cyl.CenterOfVolumeBelow(
+      math::Planed(math::Vector3d(1, 0, 1e-6), -radius));
+  ASSERT_TRUE(sliver.has_value());
+  EXPECT_NEAR(-5 * halfLength / 7, sliver->Z(), 1e-5);
+}
+
+//////////////////////////////////////////////////
 TEST(CylinderTest, VolumeBelowFloat)
 {
   float length = 4.0f;
