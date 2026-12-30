@@ -74,10 +74,26 @@ void defineMathInertial(py::module &m, const std::string &typestr)
     .def("pose",
          &Class::Pose,
          "Get the pose of the center of mass reference frame.")
+    .def("set_fluid_added_mass",
+         &Class::SetFluidAddedMass,
+         "Set the matrix representing the inertia of the fluid that is "
+         "dislocated when the body moves.")
+    .def("fluid_added_mass",
+         &Class::FluidAddedMass,
+         "Get the fluid added mass matrix, or None if it was never set.")
     .def("moi",
          &Class::Moi,
          "Get the moment of inertia matrix computer about the body's "
          "center of mass and expressed in this Inertial object’s frame F.")
+    .def("body_matrix",
+         &Class::BodyMatrix,
+         "Spatial mass matrix for the body. It does not include fluid "
+         "added mass.")
+    .def("spatial_matrix",
+         &Class::SpatialMatrix,
+         "Spatial mass matrix, which includes the body's inertia, as well "
+         "as the inertia of the fluid that is dislocated when the body "
+         "moves.")
     .def("set_inertial_rotation",
          &Class::SetInertialRotation,
          "Set the inertial pose rotation without affecting the "
