@@ -186,3 +186,25 @@ TEST(SwerveDriveOdometryTest, RotateInPlace)
   // Angular velocity should be angular_traveled / time_elapsed.
   EXPECT_NEAR(expectedAngularTraveled / 0.1, *odom.AngularVelocity(), 1e-3);
 }
+
+TEST(SwerveDriveOdometryTest, SlowRotationInPlace)
+{
+  math::SwerveDriveOdometry odom;
+  const double wheelRadius = 0.12;
+  odom.SetWheelParams(0.5, 0.5, wheelRadius);
+  const auto start = std::chrono::steady_clock::time_point{};
+  odom.Init(start);
+
+  // Opposite wheel velocities cancel in translation even at 1.2 mm/s.
+  const double speed = 0.01;
+  ASSERT_TRUE(odom.Update(speed, -speed, speed, -speed,
+      GZ_DTOR(-45.0), GZ_DTOR(45.0), GZ_DTOR(45.0), GZ_DTOR(-45.0),
+      start + std::chrono::seconds(1)));
+
+  const double wheelToCenter = std::sqrt(0.25 * 0.25 + 0.25 * 0.25);
+  const double yawRate = -speed * wheelRadius / wheelToCenter;
+  EXPECT_NEAR(0.0, odom.X(), 1e-9);
+  EXPECT_NEAR(0.0, odom.Y(), 1e-9);
+  EXPECT_NEAR(yawRate, *odom.AngularVelocity(), 1e-9);
+  EXPECT_NEAR(yawRate, *odom.Heading(), 1e-9);
+}

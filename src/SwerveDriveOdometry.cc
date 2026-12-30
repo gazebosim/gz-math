@@ -183,15 +183,9 @@ bool SwerveDriveOdometry::Update(const double &_frontLeftWheelAngVel,
                              (backRightWheelVelVec - meanVec).norm()});
   double meanNorm = meanVec.norm();
 
-  bool vectors_identical = false;
-  if (maxDev < 3e-3)
-  {
-    vectors_identical = true;
-  }
-  else if (meanNorm > 1e-6 && (maxDev / meanNorm) < 1e-2)
-  {
-    vectors_identical = true;
-  }
+  // Compare relative to the translation speed. An absolute threshold
+  // would classify slow rotation in place as pure translation.
+  const bool vectors_identical = maxDev <= 0.0 || maxDev < 1e-2 * meanNorm;
 
   Eigen::MatrixXd A(4, 3);
   Eigen::VectorXd s(4);
