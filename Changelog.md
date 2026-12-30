@@ -2,6 +2,10 @@
 
 ### Gazebo Math 10.0.0 (20XX-XX-XX)
 
+1. Fix `Cylinder::CenterOfVolumeBelow` (and `VolumeBelow`) returning huge
+   values for cutting planes nearly parallel to the cylinder axis
+    * [Pull request #957](https://github.com/gazebosim/gz-math/pull/957)
+
 ## Gazebo Math 9.x
 
 ### Gazebo Math 9.0.0 (2025-09-30)
