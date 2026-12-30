@@ -106,3 +106,22 @@ TEST(MecanumDriveOdometryTest, MecanumDriveOdometry)
   // straight line.
   EXPECT_NEAR(0.0, *odom.AngularVelocity(), 1e-3);
 }
+
+/////////////////////////////////////////////////
+TEST(MecanumDriveOdometryTest, UpdateBeforeInit)
+{
+  math::MecanumDriveOdometry odom;
+  odom.SetWheelParams(2.0, 2.0, 0.5, 0.5);
+  EXPECT_FALSE(odom.Initialized());
+
+  // Wheels at a non-zero absolute position must not be integrated as
+  // motion before Init() has been called.
+  auto time = std::chrono::steady_clock::now();
+  EXPECT_FALSE(odom.Update(1.0, 1.0, 1.0, 1.0, time));
+  EXPECT_DOUBLE_EQ(0.0, odom.X());
+  EXPECT_DOUBLE_EQ(0.0, odom.Y());
+  EXPECT_DOUBLE_EQ(0.0, *odom.Heading());
+  EXPECT_DOUBLE_EQ(0.0, odom.LinearVelocity());
+  EXPECT_DOUBLE_EQ(0.0, odom.LateralVelocity());
+  EXPECT_DOUBLE_EQ(0.0, *odom.AngularVelocity());
+}
