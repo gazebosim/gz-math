@@ -134,9 +134,8 @@ namespace gz
     std::string durationToString(
         const std::chrono::steady_clock::duration &_duration)
     {
-      // days has an unsigned rep, so break down the absolute value and put
-      // the sign in front. Otherwise -1s is printed as "213503 23:34:32.209".
-      // Only whole milliseconds are printed, so less than 1ms has no sign.
+      // days is unsigned, so format the absolute value and prepend the sign.
+      // Durations under 1ms are printed as zero, without a sign.
       auto duration =
         std::chrono::duration_cast<std::chrono::milliseconds>(_duration);
       std::string sign;
