@@ -175,15 +175,13 @@ T Cylinder<T>::VolumeBelow(const Plane<T> &_plane) const
     return fullArea * (zHi - zLo);
   }
 
-  // Vertical plane (no axial component)
-  if (std::abs(nz) < 1e-15 * nxy)
+  // Near-vertical plane (axial component negligible): the closed
+  // form below differences antiderivatives over a vanishing interval,
+  // so integrate over z instead. Includes nz == 0.
+  if (detail::cylinderNearParallel(r, this->length, nxy, nz))
   {
-    auto p = d / nxy;
-    T area;
-    if (p >= r) area = fullArea;
-    else if (p <= -r) area = 0;
-    else area = detail::circSegArea(p, r);
-    return area * this->length;
+    return detail::cylinderWetMoments<T>(r, halfLen, fullArea,
+                                      d, nxy, nz)[0];
   }
 
   // General case: both nxy > 0 and nz != 0
@@ -244,30 +242,20 @@ std::optional<Vector3<T>>
     return this->rotOffset.RotateVector(Vector3<T>(0, 0, cz));
   }
 
-  // Vertical plane
-  if (std::abs(nz) < 1e-15 * nxy)
+  // Near-vertical plane (axial component negligible): the closed
+  // form below differences antiderivatives over a vanishing interval
+  // and divides by nz again, so integrate over z instead. Includes
+  // nz == 0, where the axial moment vanishes by symmetry.
+  if (detail::cylinderNearParallel(r, this->length, nxy, nz))
   {
-    auto p = d / nxy;
-    T area;
-    if (p >= r) area = fullArea;
-    else if (p <= -r) area = 0;
-    else area = detail::circSegArea(p, r);
-
-    if (area <= 0)
+    auto moments = detail::cylinderWetMoments<T>(r, halfLen, fullArea,
+                                              d, nxy, nz);
+    if (moments[0] <= 0)
       return std::nullopt;
-
-    // Centroid z = 0 by symmetry.
-    // Centroid in 2D normal direction:
-    // m_perp = -(2/3)*(R^2-p^2)^(3/2) for |p| < R, else 0
-    T cx = 0, cy = 0;
-    if (std::abs(p) < r)
-    {
-      auto diff = r * r - p * p;
-      auto mPerp = -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
-      cx = (nx / nxy) * mPerp / area;
-      cy = (ny / nxy) * mPerp / area;
-    }
-    return this->rotOffset.RotateVector(Vector3<T>(cx, cy, 0));
+    auto cx = (nx / nxy) * moments[2] / moments[0];
+    auto cy = (ny / nxy) * moments[2] / moments[0];
+    auto cz = moments[1] / moments[0];
+    return this->rotOffset.RotateVector(Vector3<T>(cx, cy, cz));
   }
 
   // General case
