@@ -132,6 +132,15 @@ release will remove the deprecated code.
       `0.1`, matching C++ `MassMatrix3::ValidMoments()`. See
       [#808](https://github.com/gazebosim/gz-math/issues/808).
 
+1. **`DiffDriveOdometry::Update()`, `MecanumDriveOdometry::Update()`**
+    + Both now return `false` without updating the pose or velocity when
+      called before `Init()`, matching `SwerveDriveOdometry`. Previously
+      they integrated the absolute wheel positions from zero as motion, so
+      code that never calls `Init()` and relied on `Update()` alone will
+      now see the pose stay at zero. Call `Init()` before the first
+      `Update()`. See
+      [#936](https://github.com/gazebosim/gz-math/pull/936).
+
 1. **Python `Line2` and `Line3` methods**
     + Required geometry arguments (`_pt` and `_line`) no longer have Python
       default values, matching the C++ API. Calls omitting required arguments
