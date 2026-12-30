@@ -194,6 +194,37 @@ class TestMatrix6(unittest.TestCase):
         self.assertTrue(Matrix6d.ZERO.equal(Matrix6d.IDENTITY, 1))
         self.assertTrue(Matrix6d.ZERO.equal(Matrix6d.IDENTITY, 1.1))
 
+    def test_transpose(self):
+        # Transpose of zero matrix is itself
+        self.assertEqual(Matrix6d.ZERO, Matrix6d.ZERO.transposed())
+
+        # Transpose of identity matrix is itself
+        self.assertEqual(Matrix6d.IDENTITY, Matrix6d.IDENTITY.transposed())
+
+        # Matrix and expected transpose
+        m = Matrix6d(-2, 4, 0, -3.5, 4.1, 2.9,
+                     0.1, 9, 55, 1.2, 10.0, -0.02,
+                     -7, 1, 26, 11.5, 6.9, -5.9,
+                     .2, 3, -5, -0.1, 3.3, 0.0,
+                     0.2, -9.8, 100, 5.6, 7.8, 0.002,
+                     9.8, 5.4, -9.7, -0.1, 6.22, 5.41)
+        mT = Matrix6d(-2, 0.1, -7, .2, 0.2, 9.8,
+                      4, 9, 1, 3, -9.8, 5.4,
+                      0, 55, 26, -5, 100, -9.7,
+                      -3.5, 1.2, 11.5, -0.1, 5.6, -0.1,
+                      4.1, 10.0, 6.9, 3.3, 7.8, 6.22,
+                      2.9, -0.02, -5.9, 0.0, 0.002, 5.41)
+        self.assertNotEqual(m, mT)
+
+        # transposed returns a new matrix and leaves the original unchanged
+        original = Matrix6d(m)
+        self.assertEqual(m.transposed(), mT)
+        self.assertEqual(m, original)
+
+        # transpose changes the matrix in place
+        self.assertIsNone(mT.transpose())
+        self.assertEqual(m, mT)
+
     def test_submatrix(self):
         mat = Matrix6d(
             0, 1, 2, 3, 4, 5,
