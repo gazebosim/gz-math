@@ -146,3 +146,23 @@ TEST(DiffDriveOdometryTest, UpdateBeforeInit)
   EXPECT_DOUBLE_EQ(0.0, odom.LinearVelocity());
   EXPECT_DOUBLE_EQ(0.0, *odom.AngularVelocity());
 }
+
+/////////////////////////////////////////////////
+TEST(DiffDriveOdometryTest, DuplicateTimestamp)
+{
+  math::DiffDriveOdometry odom(1);
+  odom.SetWheelParams(1.0, 0.5, 0.5);
+  const auto start = std::chrono::steady_clock::time_point{};
+  const auto t1 = start + std::chrono::seconds(1);
+  const auto t2 = start + std::chrono::seconds(2);
+  odom.Init(start);
+
+  ASSERT_TRUE(odom.Update(1.0, 1.0, t1));
+  EXPECT_FALSE(odom.Update(2.0, 2.0, t1));
+  EXPECT_DOUBLE_EQ(0.5, odom.X());
+  EXPECT_DOUBLE_EQ(0.5, odom.LinearVelocity());
+
+  ASSERT_TRUE(odom.Update(3.0, 3.0, t2));
+  EXPECT_DOUBLE_EQ(1.5, odom.X());
+  EXPECT_DOUBLE_EQ(1.0, odom.LinearVelocity());
+}
