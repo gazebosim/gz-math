@@ -112,9 +112,9 @@ bool Kmeans::Cluster(int _k,
     this->dataPtr->centroids.push_back(this->dataPtr->obs[i]);
   }
 
-  // Initialize labels.
+  // Start with an invalid label so the first pass always counts as a change.
   for (auto i = 0u; i < this->dataPtr->obs.size(); ++i)
-    this->dataPtr->labels[i] = 0;
+    this->dataPtr->labels[i] = static_cast<unsigned int>(_k);
 
   do
   {
@@ -139,11 +139,14 @@ bool Kmeans::Cluster(int _k,
       this->dataPtr->counters[label]++;
     }
 
-    // Update the centroids.
+    // Keep the previous centroid of an empty cluster instead of dividing by 0.
     for (auto i = 0u; i < this->dataPtr->centroids.size(); ++i)
     {
-      this->dataPtr->centroids[i] =
-        this->dataPtr->sums[i] / this->dataPtr->counters[i];
+      if (this->dataPtr->counters[i] > 0)
+      {
+        this->dataPtr->centroids[i] =
+          this->dataPtr->sums[i] / this->dataPtr->counters[i];
+      }
     }
   }
   while (changed > (this->dataPtr->obs.size() >> 10)); // NOLINT
