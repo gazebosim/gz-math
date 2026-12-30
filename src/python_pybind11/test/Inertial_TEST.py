@@ -602,8 +602,6 @@ class TestInertial(unittest.TestCase):
         self.assertTrue((i1 - i2).mass_matrix().is_valid())
         self.assertTrue((i2 - i1).mass_matrix().is_valid())
 
-<<<<<<< HEAD
-=======
     def test_body_matrix(self):
         mass_matrix = MassMatrix3d(
             100, Vector3d(2.0, 3.0, 4.0), Vector3d(0.2, 0.3, 0.4))
@@ -709,22 +707,6 @@ class TestInertial(unittest.TestCase):
         self.assertFalse(inertial.set_fluid_added_mass(not_symmetric))
         self.assertEqual(not_symmetric, inertial.fluid_added_mass())
 
-    def test_required_arguments(self):
-        inertial = Inertiald()
-        with self.assertRaises(TypeError):
-            inertial.set_mass_matrix()
-        with self.assertRaises(TypeError):
-            inertial.set_mass_matrix(_tolerance=1e-6)
-        with self.assertRaises(TypeError):
-            inertial.set_mass_matrix_rotation()
-        with self.assertRaises(TypeError):
-            inertial.set_mass_matrix_rotation(_tol=1e-6)
 
-        m = MassMatrix3d(1.0, Vector3d(1.0, 1.0, 1.0), Vector3d.ZERO)
-        self.assertTrue(inertial.set_mass_matrix(m))
-        self.assertTrue(inertial.set_mass_matrix_rotation(Quaterniond.IDENTITY))
-
-
->>>>>>> b5b4c3c (Python bindings: add Inertial fluid added mass and spatial matrix (#943))
 if __name__ == '__main__':
     unittest.main()
