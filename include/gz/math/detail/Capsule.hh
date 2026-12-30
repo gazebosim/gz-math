@@ -212,7 +212,8 @@ std::optional<Vector3<T>>
   // A plane parallel to the capsule axis cuts both ends equally. Their
   // axial moments cancel, and together their volume and transverse moment
   // equal those of a sphere cut by the same plane.
-  if (std::fpclassify(n.Z()) == FP_ZERO)
+  // Match the cylinder's tolerance for roundoff in the plane normal.
+  if (std::abs(n.Z()) < 1e-15 * std::hypot(n.X(), n.Y()))
   {
     const T vSphere = sphere.VolumeBelow(_plane);
     const T totalVol = vCyl + vSphere;

@@ -20,6 +20,7 @@
 #include "gz/math/Capsule.hh"
 #include "gz/math/Helpers.hh"
 #include "gz/math/Plane.hh"
+#include "gz/math/Quaternion.hh"
 
 using namespace gz;
 
@@ -266,29 +267,32 @@ TEST(CapsuleTest, CenterOfVolumeBelowParallelPlane)
   const double length = 0.4;
   const double radius = 0.05;
   const math::Capsuled cap(length, radius);
-  const auto normal = math::Vector3d::UnitX;
+  const auto rotatedNormal = math::Quaterniond(0, -GZ_PI / 2, 0)
+      .RotateVectorReverse(math::Vector3d::UnitZ);
 
-  // A plane through the axis cuts the cylinder into a half cylinder and
-  // the two hemispherical ends into a combined half sphere.
-  const double halfCylinderVolume = GZ_PI * radius * radius * length / 2;
-  const double halfSphereVolume = 2 * GZ_PI * radius * radius * radius / 3;
-  const double expectedX =
-      (-4 * radius / (3 * GZ_PI) * halfCylinderVolume
-       - 3 * radius / 8 * halfSphereVolume) /
-      (halfCylinderVolume + halfSphereVolume);
-  const auto half = cap.CenterOfVolumeBelow(math::Planed(normal, 0.0));
-  ASSERT_TRUE(half.has_value());
-  EXPECT_NEAR(expectedX, half->X(), 1e-12);
-
-  // Off-center slices are also symmetric between the two ends.
-  for (const double offset : {-0.02, 0.0, 0.013})
+  // For a sideways cut, the transverse cross-sectional area is
+  // 2 * length * sqrt(r^2 - x^2) + pi * (r^2 - x^2).
+  // Integrating that area and its first moment from -r to each offset
+  // gives these X centroids.
+  for (const auto &normal : {math::Vector3d::UnitX, rotatedNormal,
+      math::Vector3d(1, 0, 2e-16)})
   {
-    const auto center = cap.CenterOfVolumeBelow(math::Planed(normal, offset));
-    ASSERT_TRUE(center.has_value());
-    EXPECT_NEAR(0.0, center->Y(), 1e-12);
-    EXPECT_NEAR(0.0, center->Z(), 1e-12);
+    const auto check = [&](double _offset, double _expectedX)
+    {
+      SCOPED_TRACE(_offset);
+      SCOPED_TRACE(normal);
+      const auto center = cap.CenterOfVolumeBelow(math::Planed(normal, _offset));
+      ASSERT_TRUE(center.has_value());
+      EXPECT_NEAR(_expectedX, center->X(), 1e-12);
+      EXPECT_NEAR(0.0, center->Y(), 1e-12);
+      EXPECT_NEAR(0.0, center->Z(), 1e-12);
+    };
+    check(-0.02, -0.03215607199674546);
+    check(0.0, -0.02086770778193090);
+    check(0.013, -0.01401142191832066);
   }
 }
+
 
 //////////////////////////////////////////////////
 TEST(CapsuleTest, VolumeBelowFloat)
