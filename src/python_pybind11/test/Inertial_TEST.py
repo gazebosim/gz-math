@@ -16,7 +16,12 @@ import copy
 import math
 import unittest
 
+<<<<<<< HEAD
 from gz.math7 import Inertiald, Quaterniond, Pose3d, Matrix3d, MassMatrix3d, Vector3d
+=======
+from gz.math import (Inertiald, Quaterniond, Pose3d, Matrix3d, Matrix6d,
+                     Matrix6dCorner, MassMatrix3d, Vector3d)
+>>>>>>> b5b4c3c (Python bindings: add Inertial fluid added mass and spatial matrix (#943))
 
 
 class TestInertial(unittest.TestCase):
@@ -32,6 +37,9 @@ class TestInertial(unittest.TestCase):
         self.assertEqual(inertial.pose(), Pose3d.ZERO)
         self.assertEqual(inertial.mass_matrix(), MassMatrix3d())
         self.assertEqual(inertial.moi(), Matrix3d.ZERO)
+        self.assertIsNone(inertial.fluid_added_mass())
+        self.assertEqual(inertial.body_matrix(), Matrix6d.ZERO)
+        self.assertEqual(inertial.spatial_matrix(), Matrix6d.ZERO)
 
     def test_constructor_default_values(self):
         inertial = Inertiald(MassMatrix3d(), Pose3d.ZERO)
@@ -598,5 +606,129 @@ class TestInertial(unittest.TestCase):
         self.assertTrue((i1 - i2).mass_matrix().is_valid())
         self.assertTrue((i2 - i1).mass_matrix().is_valid())
 
+<<<<<<< HEAD
+=======
+    def test_body_matrix(self):
+        mass_matrix = MassMatrix3d(
+            100, Vector3d(2.0, 3.0, 4.0), Vector3d(0.2, 0.3, 0.4))
+        com = Pose3d(7, 8, 9, 0, 0, math.pi * 0.5)
+
+        inertial = Inertiald(mass_matrix, com)
+
+        body_matrix = inertial.body_matrix()
+
+        self.assertEqual(body_matrix, inertial.spatial_matrix())
+
+        # Mass diagonal
+        self.assertEqual(
+            Matrix3d(100, 0, 0,
+                     0, 100, 0,
+                     0, 0, 100),
+            body_matrix.submatrix(Matrix6dCorner.TOP_LEFT))
+
+        # CoM translational offset
+        self.assertEqual(
+            Matrix3d(0, 100 * 9, -100 * 8,
+                     -100 * 9, 0, 100 * 7,
+                     100 * 8, -100 * 7, 0),
+            body_matrix.submatrix(Matrix6dCorner.TOP_RIGHT))
+
+        # Transpose of TOP_RIGHT
+        self.assertEqual(
+            Matrix3d(0, -100 * 9, 100 * 8,
+                     100 * 9, 0, -100 * 7,
+                     -100 * 8, 100 * 7, 0),
+            body_matrix.submatrix(Matrix6dCorner.BOTTOM_LEFT))
+
+        # Moments of inertia with CoM rotational offset of 90 deg yaw
+        self.assertEqual(
+            Matrix3d(3.0, -0.2, -0.4,
+                     -0.2, 2.0, 0.3,
+                     -0.4, 0.3, 4.0),
+            body_matrix.submatrix(Matrix6dCorner.BOTTOM_RIGHT))
+
+    def test_fluid_added_mass(self):
+        mass_matrix = MassMatrix3d(100, Vector3d(1, 2, 3), Vector3d(4, 5, 6))
+        com = Pose3d(7, 8, 9, 0, 0, 0)
+        added_mass = Matrix6d(
+            0.1, 0.2, 0.3, 0.4, 0.5, 0.6,
+            0.2, 0.7, 0.8, 0.9, 1.0, 1.1,
+            0.3, 0.8, 1.2, 1.3, 1.4, 1.5,
+            0.4, 0.9, 1.3, 1.6, 1.7, 1.8,
+            0.5, 1.0, 1.4, 1.7, 1.9, 2.0,
+            0.6, 1.1, 1.5, 1.8, 2.0, 2.1)
+
+        inertial = Inertiald(mass_matrix, com)
+        self.assertIsNone(inertial.fluid_added_mass())
+        body_matrix = inertial.body_matrix()
+
+        self.assertTrue(inertial.set_fluid_added_mass(added_mass))
+        self.assertEqual(added_mass, inertial.fluid_added_mass())
+
+        # The body matrix does not include the added mass
+        self.assertEqual(body_matrix, inertial.body_matrix())
+
+        spatial_matrix = inertial.spatial_matrix()
+        self.assertNotEqual(body_matrix, spatial_matrix)
+
+        self.assertEqual(
+            Matrix3d(100 + 0.1, 0.2, 0.3,
+                     0.2, 100 + 0.7, 0.8,
+                     0.3, 0.8, 100 + 1.2),
+            spatial_matrix.submatrix(Matrix6dCorner.TOP_LEFT))
+
+        self.assertEqual(
+            Matrix3d(0.4, 0.5 + 100 * 9, 0.6 - 100 * 8,
+                     0.9 - 100 * 9, 1.0, 1.1 + 100 * 7,
+                     1.3 + 100 * 8, 1.4 - 100 * 7, 1.5),
+            spatial_matrix.submatrix(Matrix6dCorner.TOP_RIGHT))
+
+        self.assertEqual(
+            Matrix3d(0.4, 0.9 - 100 * 9, 1.3 + 100 * 8,
+                     0.5 + 100 * 9, 1.0, 1.4 - 100 * 7,
+                     0.6 - 100 * 8, 1.1 + 100 * 7, 1.5),
+            spatial_matrix.submatrix(Matrix6dCorner.BOTTOM_LEFT))
+
+        self.assertEqual(
+            Matrix3d(1.6 + 1, 1.7 + 4, 1.8 + 5,
+                     1.7 + 4, 1.9 + 2, 2.0 + 6,
+                     1.8 + 5, 2.0 + 6, 2.1 + 3),
+            spatial_matrix.submatrix(Matrix6dCorner.BOTTOM_RIGHT))
+
+        # The added mass is part of comparisons and copies
+        self.assertNotEqual(inertial, Inertiald(mass_matrix, com))
+        for inertial_copy in (Inertiald(inertial),
+                              copy.copy(inertial),
+                              copy.deepcopy(inertial)):
+            self.assertEqual(inertial, inertial_copy)
+            self.assertEqual(added_mass, inertial_copy.fluid_added_mass())
+
+        # The returned matrix is a copy
+        inertial.fluid_added_mass().set_value(0, 0, 50)
+        self.assertEqual(added_mass, inertial.fluid_added_mass())
+
+        # A matrix that is not symmetric is stored, but reported as invalid
+        not_symmetric = Matrix6d()
+        not_symmetric.set_value(1, 2, 100)
+        self.assertFalse(inertial.set_fluid_added_mass(not_symmetric))
+        self.assertEqual(not_symmetric, inertial.fluid_added_mass())
+
+    def test_required_arguments(self):
+        inertial = Inertiald()
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix()
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix(_tolerance=1e-6)
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix_rotation()
+        with self.assertRaises(TypeError):
+            inertial.set_mass_matrix_rotation(_tol=1e-6)
+
+        m = MassMatrix3d(1.0, Vector3d(1.0, 1.0, 1.0), Vector3d.ZERO)
+        self.assertTrue(inertial.set_mass_matrix(m))
+        self.assertTrue(inertial.set_mass_matrix_rotation(Quaterniond.IDENTITY))
+
+
+>>>>>>> b5b4c3c (Python bindings: add Inertial fluid added mass and spatial matrix (#943))
 if __name__ == '__main__':
     unittest.main()
