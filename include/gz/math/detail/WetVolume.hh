@@ -167,7 +167,6 @@ namespace detail
   /// it also covers the exactly parallel case nz == 0.
   /// \param[in] r Cylinder radius.
   /// \param[in] halfLen Half the cylinder length.
-  /// \param[in] fullArea Cross-sectional area, pi * r^2.
   /// \param[in] d Plane offset: below means n . point <= d.
   /// \param[in] nxy Magnitude of the plane normal's radial component.
   /// \param[in] nz Axial component of the plane normal.
@@ -176,14 +175,14 @@ namespace detail
   /// the submerged slice area and m_perp is the slice's first moment
   /// along the radial normal direction.
   template<typename T>
-  std::array<T, 3> cylinderWetMoments(T r, T halfLen, T fullArea,
+  std::array<T, 3> cylinderWetMoments(T r, T halfLen,
                                       T d, T nxy, T nz)
   {
     // Split where p(z) crosses +-r, so the slice area is smooth on
-    // each segment (it is clamped to 0 / fullArea outside).
+    // each segment (p is clamped to [-r, r] outside).
     std::array<T, 4> bounds{-halfLen, halfLen, halfLen, halfLen};
     std::size_t count = 2;
-    if (nz != 0)
+    if (std::abs(nz) > 0)
     {
       for (auto pEdge : {r, -r})
       {
@@ -192,45 +191,30 @@ namespace detail
           bounds[count++] = zEdge;
       }
     }
-    std::sort(bounds.begin(), bounds.begin() + count);
+    // Sort the whole array: the unused slots are halfLen, so the
+    // first count entries are the segment bounds either way, and
+    // this avoids a GCC false positive (as in Cone).
+    std::sort(bounds.begin(), bounds.end());
+
+    auto segArea = [&](T z)
+    {
+      auto p = std::clamp((d - nz * z) / nxy, -r, r);
+      return circSegArea(p, r);
+    };
+    auto zTimesArea = [&](T z) { return z * segArea(z); };
+    auto perpMoment = [&](T z)
+    {
+      auto p = std::clamp((d - nz * z) / nxy, -r, r);
+      auto diff = r * r - p * p;
+      return -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
+    };
 
     std::array<T, 3> moments{0, 0, 0};
     for (std::size_t seg = 0; seg + 1 < count; ++seg)
     {
-      auto a = bounds[seg];
-      auto b = bounds[seg + 1];
-      if (b <= a)
-        continue;
-      auto mid = (a + b) / 2;
-      auto halfW = (b - a) / 2;
-      std::array<T, 3> segMoments{0, 0, 0};
-      for (int i = 0; i < 10; ++i)
-      {
-        auto z = mid + halfW * static_cast<T>(gl10Nodes[i]);
-        auto p = (d - nz * z) / nxy;
-        T area;
-        T mPerp = 0;
-        if (p >= r)
-        {
-          area = fullArea;
-        }
-        else if (p <= -r)
-        {
-          area = 0;
-        }
-        else
-        {
-          area = circSegArea(p, r);
-          auto diff = r * r - p * p;
-          mPerp = -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
-        }
-        auto w = static_cast<T>(gl10Weights[i]);
-        segMoments[0] += w * area;
-        segMoments[1] += w * z * area;
-        segMoments[2] += w * mPerp;
-      }
-      for (int k = 0; k < 3; ++k)
-        moments[k] += segMoments[k] * halfW;
+      moments[0] += glIntegrate(segArea, bounds[seg], bounds[seg + 1]);
+      moments[1] += glIntegrate(zTimesArea, bounds[seg], bounds[seg + 1]);
+      moments[2] += glIntegrate(perpMoment, bounds[seg], bounds[seg + 1]);
     }
     return moments;
   }

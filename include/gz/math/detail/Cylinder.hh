@@ -180,8 +180,7 @@ T Cylinder<T>::VolumeBelow(const Plane<T> &_plane) const
   // so integrate over z instead. Includes nz == 0.
   if (detail::cylinderNearParallel(r, this->length, nxy, nz))
   {
-    return detail::cylinderWetMoments<T>(r, halfLen, fullArea,
-                                      d, nxy, nz)[0];
+    return detail::cylinderWetMoments<T>(r, halfLen, d, nxy, nz)[0];
   }
 
   // General case: both nxy > 0 and nz != 0
@@ -248,8 +247,7 @@ std::optional<Vector3<T>>
   // nz == 0, where the axial moment vanishes by symmetry.
   if (detail::cylinderNearParallel(r, this->length, nxy, nz))
   {
-    auto moments = detail::cylinderWetMoments<T>(r, halfLen, fullArea,
-                                              d, nxy, nz);
+    auto moments = detail::cylinderWetMoments<T>(r, halfLen, d, nxy, nz);
     if (moments[0] <= 0)
       return std::nullopt;
     auto cx = (nx / nxy) * moments[2] / moments[0];
