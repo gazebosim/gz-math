@@ -69,7 +69,9 @@ namespace gz::math
     /// \param[in] _backLeftPos Left wheel position in radians.
     /// \param[in] _backRightPos Right wheel position in radians.
     /// \param[in] _time Current time point.
-    /// \return True if the odometry is actually updated.
+    /// \return True if the odometry is actually updated. Returns false
+    /// without updating the pose or velocity if Init() has not been
+    /// called yet.
     public: bool Update(
       const Angle &_frontLeftPos, const Angle &_frontRightPos,
       const Angle &_backLeftPos, const Angle &_backRightPos,
