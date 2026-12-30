@@ -201,12 +201,31 @@ std::optional<Vector3<T>>
 
   Sphere<T> sphere(r);
   Cylinder<T> cyl(this->length, r);
-  T halfSphereVol = sphere.Volume() / 2;
 
   // Cylinder contribution
   T vCyl = cyl.VolumeBelow(_plane);
   auto covCyl = cyl.CenterOfVolumeBelow(_plane);
+  Vector3<T> moment(0, 0, 0);
+  if (covCyl.has_value())
+    moment += (*covCyl) * vCyl;
 
+  // A plane parallel to the capsule axis cuts both ends equally. Their
+  // axial moments cancel, and together their volume and transverse moment
+  // equal those of a sphere cut by the same plane.
+  if (n.Z() == 0)
+  {
+    const T vSphere = sphere.VolumeBelow(_plane);
+    const T totalVol = vCyl + vSphere;
+    if (totalVol <= 0)
+      return std::nullopt;
+
+    const auto covSphere = sphere.CenterOfVolumeBelow(_plane);
+    if (covSphere.has_value())
+      moment += (*covSphere) * vSphere;
+    return moment / totalVol;
+  }
+
+  T halfSphereVol = sphere.Volume() / 2;
   // Bottom hemisphere: center at (0,0,-halfLen)
   Plane<T> planeBot(n, d + n.Z() * halfLen);
   T vSphereBot = sphere.VolumeBelow(planeBot);
@@ -220,12 +239,6 @@ std::optional<Vector3<T>>
   T totalVol = vCyl + vBot + vTop;
   if (totalVol <= 0)
     return std::nullopt;
-
-  Vector3<T> moment(0, 0, 0);
-
-  // Cylinder moment
-  if (covCyl.has_value())
-    moment += (*covCyl) * vCyl;
 
   // Bottom hemisphere moment
   // We need the centroid of {sphere below cutting plane} intersect {z <= 0}
