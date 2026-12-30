@@ -224,6 +224,28 @@ class TestVector3(unittest.TestCase):
         vec1.min(vec3)
         self.assertEqual(vec1, Vector3d(0.05, 0.1, 0.2))
 
+    def test_max_abs(self):
+        self.assertEqual(Vector3d(0.1, 0.2, 0.3).max_abs(), 0.3)
+
+        # The result is the absolute value, not the signed element
+        vec = Vector3d(-0.4, 0.2, 0.3)
+        self.assertEqual(vec.max_abs(), 0.4)
+        self.assertEqual(vec.max(), 0.3)
+
+        # The vector is unchanged
+        self.assertEqual(vec, Vector3d(-0.4, 0.2, 0.3))
+
+    def test_min_abs(self):
+        self.assertEqual(Vector3d(0.1, 0.2, 0.3).min_abs(), 0.1)
+
+        # The result is the absolute value, not the signed element
+        vec = Vector3d(-0.4, -0.1, 0.3)
+        self.assertEqual(vec.min_abs(), 0.1)
+        self.assertEqual(vec.min(), -0.4)
+
+        # The vector is unchanged
+        self.assertEqual(vec, Vector3d(-0.4, -0.1, 0.3))
+
     def test_add(self):
         vec1 = Vector3d(0.1, 0.2, 0.4)
         vec2 = Vector3d(1.1, 2.2, 3.4)

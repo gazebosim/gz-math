@@ -90,6 +90,12 @@ void helpDefineMathMatrix6(py::module &_m, const std::string &_typestr)
     .def("set_submatrix",
          &Class::SetSubmatrix,
          "Set one of the four 3x3 submatrices that compose this matrix.")
+    .def("transpose",
+         &Class::Transpose,
+         "Transpose this matrix.")
+    .def("transposed",
+         &Class::Transposed,
+         "Return the transpose of this matrix")
     .def("__copy__", [](const Class &_self) {
       return Class(_self);
     })
