@@ -15,6 +15,7 @@
  *
  */
 #include <gtest/gtest.h>
+#include <cmath>
 #include <thread>
 
 #include "gz/math/Angle.hh"
@@ -207,4 +208,77 @@ TEST(SwerveDriveOdometryTest, SlowRotationInPlace)
   EXPECT_NEAR(0.0, odom.Y(), 1e-9);
   EXPECT_NEAR(yawRate, *odom.AngularVelocity(), 1e-9);
   EXPECT_NEAR(yawRate, *odom.Heading(), 1e-9);
+}
+
+TEST(SwerveDriveOdometryTest, SlowTurnWhileDriving)
+{
+  math::SwerveDriveOdometry odom;
+
+  const double wheelRadius = 0.12;
+  const double halfWheelBase = 0.25;
+  const double halfWheelSeparation = 0.25;
+  const double linearVel = 0.5;
+  const double yawRate = 0.01;
+
+  odom.SetWheelParams(0.5, 0.5, wheelRadius);
+
+  const auto start = std::chrono::steady_clock::time_point{};
+  odom.Init(start);
+
+  // Compute each wheel velocity from the commanded body twist.
+  const double leftX =
+      linearVel - yawRate * halfWheelSeparation;
+  const double rightX =
+      linearVel + yawRate * halfWheelSeparation;
+  const double frontY = yawRate * halfWheelBase;
+  const double backY = -frontY;
+
+  const auto wheelSpeed = [wheelRadius](double x, double y)
+  {
+    return std::hypot(x, y) / wheelRadius;
+  };
+
+  for (int i = 1; i <= 100; ++i)
+  {
+    ASSERT_TRUE(odom.Update(
+        wheelSpeed(leftX, frontY),
+        wheelSpeed(rightX, frontY),
+        wheelSpeed(leftX, backY),
+        wheelSpeed(rightX, backY),
+        std::atan2(frontY, leftX),
+        std::atan2(frontY, rightX),
+        std::atan2(backY, leftX),
+        std::atan2(backY, rightX),
+        start + std::chrono::milliseconds(100 * i)));
+  }
+
+  const double heading = yawRate * 10.0;
+  const double turningRadius = linearVel / yawRate;
+
+  EXPECT_NEAR(linearVel, odom.LinearVelocity(), 1e-9);
+  EXPECT_NEAR(0.0, odom.LateralVelocity(), 1e-9);
+  EXPECT_NEAR(yawRate, *odom.AngularVelocity(), 1e-9);
+  EXPECT_NEAR(heading, *odom.Heading(), 1e-9);
+  EXPECT_NEAR(turningRadius * std::sin(heading),
+      odom.X(), 1e-9);
+  EXPECT_NEAR(turningRadius * (1.0 - std::cos(heading)),
+      odom.Y(), 1e-9);
+}
+
+TEST(SwerveDriveOdometryTest, NearRestNoise)
+{
+  math::SwerveDriveOdometry odom;
+  odom.SetWheelParams(0.5, 0.5, 0.12);
+
+  const auto start = std::chrono::steady_clock::time_point{};
+  odom.Init(start);
+
+  ASSERT_TRUE(odom.Update(
+      0.001, 0.001, 0.001, 0.002,
+      0.0, 1e-4, -1e-4, 0.0,
+      start + std::chrono::seconds(1)));
+
+  // Opposing lateral wheel velocity components cancel.
+  EXPECT_NEAR(0.0, odom.LateralVelocity(), 1e-9);
+  EXPECT_NEAR(0.0, odom.LinearVelocity(), 2.4e-4);
 }
