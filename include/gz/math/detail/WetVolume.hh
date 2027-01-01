@@ -43,6 +43,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 #include <utility>
 #include <gz/math/config.hh>
 
@@ -51,6 +52,14 @@ namespace gz::math
 inline namespace GZ_MATH_VERSION_NAMESPACE {
 namespace detail
 {
+  // Factor R^2 - p^2 so it is exactly zero at p = +/-R even when
+  // the compiler contracts a multiplication and subtraction into an FMA.
+  template<typename T>
+  T halfChordSquared(T p, T R)
+  {
+    return (R - p) * (R + p);
+  }
+
   /// \brief Area of a circular segment for a circle of radius R at
   /// signed distance p from the center.  Valid for |p| <= R.
   /// A(p) = R^2 * arccos(-p/R) + p * sqrt(R^2 - p^2)
@@ -58,9 +67,15 @@ namespace detail
   template<typename T>
   T circSegArea(T p, T R)
   {
-    auto R2 = R * R;
-    auto diff = R2 - p * p;
-    return R2 * std::acos(-p / R) + p * std::sqrt(diff);
+    // Near p = -R the two terms nearly cancel. Evaluate float inputs
+    // in double precision before rounding the segment area back to T.
+    using CalcT = std::conditional_t<std::is_same_v<T, float>, double, T>;
+    const auto pCalc = static_cast<CalcT>(p);
+    const auto rCalc = static_cast<CalcT>(R);
+    const auto R2 = rCalc * rCalc;
+    const auto diff = halfChordSquared(pCalc, rCalc);
+    return static_cast<T>(R2 * std::acos(-pCalc / rCalc)
+        + pCalc * std::sqrt(diff));
   }
 
   /// \brief Antiderivative of circSegArea(p, R) w.r.t. p (|p| <= R).
@@ -72,7 +87,7 @@ namespace detail
   T circSegAreaAntideriv(T p, T R)
   {
     auto R2 = R * R;
-    auto diff = R2 - p * p;
+    auto diff = halfChordSquared(p, R);
     auto sd = std::sqrt(diff);
     return R2 * p * std::acos(-p / R) + R2 * sd - diff * sd / 3;
   }
@@ -86,7 +101,7 @@ namespace detail
   {
     auto R2 = R * R;
     auto p2 = p * p;
-    auto sd = std::sqrt(R2 - p2);
+    auto sd = std::sqrt(halfChordSquared(p, R));
     return R2 * (4 * p2 - R2) / 8 * std::acos(-p / R)
          + p * (R2 + 2 * p2) / 8 * sd;
   }
@@ -101,7 +116,7 @@ namespace detail
   {
     auto R2 = R * R;
     auto p2 = p * p;
-    auto sd = std::sqrt(R2 - p2);
+    auto sd = std::sqrt(halfChordSquared(p, R));
     return p * (5 * R2 - 2 * p2) * sd / 8
          + 3 * R2 * R2 * std::asin(p / R) / 8;
   }
@@ -205,7 +220,7 @@ namespace detail
     auto perpMoment = [&](T z)
     {
       auto p = std::clamp((d - nz * z) / nxy, -r, r);
-      auto diff = r * r - p * p;
+      auto diff = halfChordSquared(p, r);
       return -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
     };
 
