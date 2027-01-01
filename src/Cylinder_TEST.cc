@@ -137,6 +137,201 @@ TEST(CylinderTest, Mass)
   cylinder.MassMatrix(massMat);
   EXPECT_EQ(expectedMassMat, massMat);
   EXPECT_DOUBLE_EQ(expectedMassMat.Mass(), massMat.Mass());
+<<<<<<< HEAD
+=======
+
+  auto massMatOpt = cylinder.MassMatrix();
+  ASSERT_NE(std::nullopt, massMatOpt);
+  EXPECT_EQ(expectedMassMat, *massMatOpt);
+  EXPECT_EQ(expectedMassMat.DiagonalMoments(), massMatOpt->DiagonalMoments());
+  EXPECT_DOUBLE_EQ(expectedMassMat.Mass(), massMatOpt->Mass());
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, VolumeBelow)
+{
+  // Cylinder: length=4, radius=2, centered at origin, Z-aligned
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+
+    // Horizontal plane: fully above
+    math::Planed planeAbove(math::Vector3d(0, 0, 1), -3.0);
+    EXPECT_NEAR(0.0, cyl.VolumeBelow(planeAbove), 1e-10);
+
+    // Horizontal plane: fully below
+    math::Planed planeBelow(math::Vector3d(0, 0, 1), 3.0);
+    EXPECT_NEAR(cyl.Volume(), cyl.VolumeBelow(planeBelow), 1e-10);
+
+    // Horizontal plane through center: half volume
+    math::Planed planeCenter(math::Vector3d(0, 0, 1), 0.0);
+    EXPECT_NEAR(cyl.Volume() / 2, cyl.VolumeBelow(planeCenter), 1e-10);
+
+    // Horizontal plane at z = -1 (bottom quarter)
+    math::Planed planeQuarter(math::Vector3d(0, 0, 1), -1.0);
+    EXPECT_NEAR(cyl.Volume() / 4, cyl.VolumeBelow(planeQuarter), 1e-10);
+  }
+
+  // Vertical plane through axis: half volume
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Planed planeV(math::Vector3d(1, 0, 0), 0.0);
+    EXPECT_NEAR(cyl.Volume() / 2, cyl.VolumeBelow(planeV), 1e-10);
+
+    // Vertical plane tangent to side: full volume
+    math::Planed planeVTangent(math::Vector3d(1, 0, 0), 2.0);
+    EXPECT_NEAR(cyl.Volume(), cyl.VolumeBelow(planeVTangent), 1e-10);
+
+    // Vertical plane beyond cylinder: zero
+    math::Planed planeVOut(math::Vector3d(1, 0, 0), -3.0);
+    EXPECT_NEAR(0.0, cyl.VolumeBelow(planeVOut), 1e-10);
+  }
+
+  // Diagonal plane through center: half volume
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Vector3d normal(1, 0, 1);
+    normal.Normalize();
+    math::Planed plane(normal, 0.0);
+    EXPECT_NEAR(cyl.Volume() / 2, cyl.VolumeBelow(plane), 1e-10);
+  }
+
+  // Complementary planes: V(n,d) + V(-n,-d) == totalVolume
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Vector3d normal(1, 2, 3);
+    normal.Normalize();
+    double offset = 0.5;
+
+    math::Planed p1(normal, offset);
+    math::Planed p2(-normal, -offset);
+
+    EXPECT_NEAR(cyl.Volume(),
+                cyl.VolumeBelow(p1) + cyl.VolumeBelow(p2), 1e-10);
+  }
+
+  // Non-unit normal
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Planed plane(math::Vector3d(0, 0, 5), 0.0);
+    EXPECT_NEAR(cyl.Volume() / 2, cyl.VolumeBelow(plane), 1e-10);
+  }
+
+  // Invalid cylinder
+  {
+    math::Cylinderd cyl(0.0, 0.0);
+    math::Planed plane(math::Vector3d(0, 0, 1), 0.0);
+    EXPECT_DOUBLE_EQ(0.0, cyl.VolumeBelow(plane));
+  }
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, ObliquePlaneThroughCenter)
+{
+  // The cylinder section spans both chord endpoints. Non-exact radius
+  // squares can expose rounding errors with fused multiply-add.
+  const math::Planed plane(math::Vector3d(0.6, 0, 0.8), 0.0);
+  for (int i = 1; i <= 50; ++i)
+  {
+    const math::Cylinderd shape(1.0, i / 100.0);
+    SCOPED_TRACE(shape.Radius());
+    EXPECT_NEAR(shape.Volume() / 2, shape.VolumeBelow(plane), 1e-12);
+    const auto center = shape.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_TRUE(center->IsFinite());
+  }
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, CenterOfVolumeBelow)
+{
+  // Fully below: centroid at origin
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Planed plane(math::Vector3d(0, 0, 1), 3.0);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(0.0, cov->X(), 1e-10);
+    EXPECT_NEAR(0.0, cov->Y(), 1e-10);
+    EXPECT_NEAR(0.0, cov->Z(), 1e-10);
+  }
+
+  // Fully above: nullopt
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Planed plane(math::Vector3d(0, 0, 1), -3.0);
+    EXPECT_FALSE(cyl.CenterOfVolumeBelow(plane).has_value());
+  }
+
+  // Horizontal plane through center: centroid at (0,0,-1)
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Planed plane(math::Vector3d(0, 0, 1), 0.0);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(0.0, cov->X(), 1e-10);
+    EXPECT_NEAR(0.0, cov->Y(), 1e-10);
+    EXPECT_NEAR(-1.0, cov->Z(), 1e-10);
+  }
+
+  // Vertical plane through axis: centroid at (-4r/(3pi), 0, 0)
+  {
+    double r = 2.0;
+    math::Cylinderd cyl(4.0, r);
+    math::Planed plane(math::Vector3d(1, 0, 0), 0.0);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(cov.has_value());
+    double expectedCx = -4.0 * r / (3.0 * GZ_PI);
+    EXPECT_NEAR(expectedCx, cov->X(), 1e-10);
+    EXPECT_NEAR(0.0, cov->Y(), 1e-10);
+    EXPECT_NEAR(0.0, cov->Z(), 1e-10);
+  }
+
+  // Centroid direction: for plane through origin, n . centroid < 0
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Vector3d normal(1, 1, 1);
+    normal.Normalize();
+    math::Planed plane(normal, 0.0);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_LT(normal.Dot(*cov), 0);
+  }
+
+  // Weighted sum: CoV_below * V_below + CoV_above * V_above == (0,0,0)
+  {
+    math::Cylinderd cyl(4.0, 2.0);
+    math::Vector3d normal(1, 2, 3);
+    normal.Normalize();
+    double offset = 0.5;
+
+    math::Planed plane(normal, offset);
+    math::Planed flipped(-normal, -offset);
+
+    auto vBelow = cyl.VolumeBelow(plane);
+    auto vAbove = cyl.VolumeBelow(flipped);
+    auto covBelow = cyl.CenterOfVolumeBelow(plane);
+    auto covAbove = cyl.CenterOfVolumeBelow(flipped);
+
+    ASSERT_TRUE(covBelow.has_value());
+    ASSERT_TRUE(covAbove.has_value());
+
+    auto ws = (*covBelow) * vBelow + (*covAbove) * vAbove;
+    EXPECT_NEAR(0.0, ws.X(), 1e-6);
+    EXPECT_NEAR(0.0, ws.Y(), 1e-6);
+    EXPECT_NEAR(0.0, ws.Z(), 1e-6);
+  }
+
+  // With rotational offset
+  {
+    // Rotate 90 deg around Y: cylinder axis becomes X
+    math::Quaterniond rot(math::Vector3d(0, 1, 0), GZ_PI / 2);
+    math::Cylinderd cyl(4.0, 2.0, rot);
+
+    // Horizontal plane through center: should now split along X axis
+    math::Planed plane(math::Vector3d(1, 0, 0), 0.0);
+    EXPECT_NEAR(cyl.Volume() / 2, cyl.VolumeBelow(plane), 1e-10);
+  }
+>>>>>>> 382d665 (Fix floating-point cancellation in submerged volume calculations (#969))
 }
 
 //////////////////////////////////////////////////
@@ -234,6 +429,26 @@ TEST(CylinderTest, VolumeBelowFloat)
     ASSERT_TRUE(cov.has_value());
     EXPECT_NEAR(1.5f, cov->Z(), 1e-3f);
   }
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, NearTangentVerticalPlaneFloat)
+{
+  // A shallow submerged segment needs higher intermediate precision:
+  // the circular segment area is the difference of nearly equal terms.
+  const math::Cylinderf cylinder(1.0f, 0.6f);
+  const math::Planef plane(math::Vector3f(1, 0, 0), -0.59995f);
+
+  const auto volume = cylinder.VolumeBelow(plane);
+  EXPECT_GT(volume, 0.0f);
+  EXPECT_NEAR(5.1652e-7f, volume, 1e-10f);
+
+  const auto center = cylinder.CenterOfVolumeBelow(plane);
+  ASSERT_TRUE(center.has_value());
+  EXPECT_TRUE(center->IsFinite());
+  EXPECT_NEAR(-0.59997f, center->X(), 1e-6f);
+  EXPECT_FLOAT_EQ(0.0f, center->Y());
+  EXPECT_NEAR(0.0f, center->Z(), 1e-6f);
 }
 
 //////////////////////////////////////////////////
@@ -347,4 +562,30 @@ TEST(CylinderTest, Centroid)
   auto cov = cylinder.CenterOfVolumeBelow(above);
   ASSERT_TRUE(cov.has_value());
   EXPECT_EQ(cylinder.Centroid(), cov.value());
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, FullySubmergedSidewaysCylinder)
+{
+  // The quadrature clamps the chord offset to the radius when the
+  // cylinder is fully submerged. FMA must not introduce negative
+  // rounding errors at this endpoint.
+  const math::Quaterniond rotation(0, GZ_PI / 2, 0);
+  const math::Planed plane(math::Vector3d::UnitZ, 1.0);
+
+  for (int i = 1; i <= 50; ++i)
+  {
+    const math::Cylinderd cylinder(1.0, i / 100.0, rotation);
+    SCOPED_TRACE(cylinder.Radius());
+
+    EXPECT_NEAR(cylinder.Volume(),
+                cylinder.VolumeBelow(plane), 1e-12);
+
+    const auto center = cylinder.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_TRUE(center->IsFinite());
+    EXPECT_NEAR(0.0, center->X(), 1e-12);
+    EXPECT_NEAR(0.0, center->Y(), 1e-12);
+    EXPECT_NEAR(0.0, center->Z(), 1e-12);
+  }
 }
