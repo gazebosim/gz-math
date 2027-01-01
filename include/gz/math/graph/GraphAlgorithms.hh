@@ -539,6 +539,52 @@ namespace graph
     }
     return out;
   }
+
+  /// \brief Determine whether a DirectedGraph is a directed tree and return
+  /// its root.
+  ///
+  /// A finite directed graph is a directed tree (arborescence) if and only if:
+  ///   - it is non-empty,
+  ///   - exactly one vertex (the root) has InDegree() == 0,
+  ///   - every other vertex has InDegree() == 1, and
+  ///   - all vertices are reachable from the root.
+  ///
+  /// \param[in] _graph Directed graph to inspect.
+  /// \return The VertexId of the root if `_graph` is a directed tree,
+  /// otherwise kNullId.
+  template<typename V, typename E>
+  VertexId DirectedTreeRoot(const DirectedGraph<V, E> &_graph)
+  {
+    const auto &vertices = _graph.Vertices();
+    if (vertices.empty())
+      return kNullId;
+
+    VertexId root = kNullId;
+    for (const auto &[id, vertex] : vertices)
+    {
+      (void)vertex;
+      const size_t inDegree = _graph.InDegree(id);
+      if (inDegree == 0)
+      {
+        if (root != kNullId)
+          return kNullId;
+        root = id;
+      }
+      else if (inDegree > 1)
+      {
+        return kNullId;
+      }
+    }
+
+    if (root == kNullId)
+      return kNullId;
+
+    const auto reachable = DescendantsSet(_graph, root);
+    if (reachable.size() != vertices.size())
+      return kNullId;
+
+    return root;
+  }
 }  // namespace graph
 }  // namespace GZ_MATH_VERSION_NAMESPACE
 }  // namespace gz::math
