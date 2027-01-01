@@ -383,6 +383,26 @@ TEST(CylinderTest, VolumeBelowFloat)
 }
 
 //////////////////////////////////////////////////
+TEST(CylinderTest, NearTangentVerticalPlaneFloat)
+{
+  // A shallow submerged segment needs higher intermediate precision:
+  // the circular segment area is the difference of nearly equal terms.
+  const math::Cylinderf cylinder(1.0f, 0.6f);
+  const math::Planef plane(math::Vector3f(1, 0, 0), -0.59995f);
+
+  const auto volume = cylinder.VolumeBelow(plane);
+  EXPECT_GT(volume, 0.0f);
+  EXPECT_NEAR(5.1652e-7f, volume, 1e-10f);
+
+  const auto center = cylinder.CenterOfVolumeBelow(plane);
+  ASSERT_TRUE(center.has_value());
+  EXPECT_TRUE(center->IsFinite());
+  EXPECT_NEAR(-0.59997f, center->X(), 1e-6f);
+  EXPECT_FLOAT_EQ(0.0f, center->Y());
+  EXPECT_FLOAT_EQ(0.0f, center->Z());
+}
+
+//////////////////////////////////////////////////
 TEST(CylinderTest, HorizontalDownwardPlane)
 {
   const math::Cylinderd cyl(4.0, 2.0);

@@ -41,6 +41,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <type_traits>
 #include <utility>
 #include <gz/math/config.hh>
 
@@ -64,9 +65,15 @@ namespace detail
   template<typename T>
   T circSegArea(T p, T R)
   {
-    auto R2 = R * R;
-    auto diff = halfChordSquared(p, R);
-    return R2 * std::acos(-p / R) + p * std::sqrt(diff);
+    // Near p = -R the two terms nearly cancel. Evaluate float inputs
+    // in double precision before rounding the segment area back to T.
+    using CalcT = std::conditional_t<std::is_same_v<T, float>, double, T>;
+    const auto pCalc = static_cast<CalcT>(p);
+    const auto rCalc = static_cast<CalcT>(R);
+    const auto R2 = rCalc * rCalc;
+    const auto diff = halfChordSquared(pCalc, rCalc);
+    return static_cast<T>(R2 * std::acos(-pCalc / rCalc)
+        + pCalc * std::sqrt(diff));
   }
 
   /// \brief Antiderivative of circSegArea(p, R) w.r.t. p (|p| <= R).

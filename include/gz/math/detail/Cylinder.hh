@@ -262,7 +262,7 @@ std::optional<Vector3<T>>
     T cx = 0, cy = 0;
     if (std::abs(p) < r)
     {
-      auto diff = r * r - p * p;
+      auto diff = detail::halfChordSquared(p, r);
       auto mPerp = -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
       cx = (nx / nxy) * mPerp / area;
       cy = (ny / nxy) * mPerp / area;
