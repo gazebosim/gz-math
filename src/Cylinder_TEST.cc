@@ -315,6 +315,52 @@ TEST(CylinderTest, CenterOfVolumeBelow)
 }
 
 //////////////////////////////////////////////////
+TEST(CylinderTest, NearParallelPlane)
+{
+  // Regression test for #947: a half-submerged cylinder lying on its
+  // side, tilted by a tiny angle t from horizontal. The centre of
+  // volume must move smoothly with t; the closed-form slice integrals
+  // used to return values off by ~1e11 m at t = 1e-15.
+  const double length = 0.4;
+  const double r = 0.05;
+  math::Cylinderd cyl(length, r);
+
+  for (double t : {0.0, 1e-15, 1e-12, 1e-9, 1e-6, -1e-12})
+  {
+    math::Planed plane(
+        math::Vector3d(std::cos(t), 0, std::sin(t)), 0.0);
+    EXPECT_NEAR(cyl.Volume() / 2, cyl.VolumeBelow(plane), 1e-12);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(cov.has_value());
+    EXPECT_NEAR(-4.0 * r / (3.0 * GZ_PI), cov->X(), 1e-9);
+    EXPECT_NEAR(0.0, cov->Y(), 1e-12);
+    // Exact to first order in t.
+    EXPECT_NEAR(-t * length * length / (3.0 * GZ_PI * r), cov->Z(),
+                1e-12);
+  }
+
+  // Near-parallel planes at other offsets: the centre must stay
+  // inside the cylinder and complement the flipped plane.
+  for (double offset : {-0.04, 0.013, 0.049})
+  {
+    math::Vector3d normal(std::cos(1e-12), 0, std::sin(1e-12));
+    math::Planed plane(normal, offset);
+    math::Planed flipped(-normal, -offset);
+    auto cov = cyl.CenterOfVolumeBelow(plane);
+    auto covFlipped = cyl.CenterOfVolumeBelow(flipped);
+    ASSERT_TRUE(cov.has_value());
+    ASSERT_TRUE(covFlipped.has_value());
+    EXPECT_LE(std::abs(cov->Z()), length / 2);
+    EXPECT_LE(std::hypot(cov->X(), cov->Y()), r);
+    auto weighted = (*cov) * cyl.VolumeBelow(plane)
+                  + (*covFlipped) * cyl.VolumeBelow(flipped);
+    EXPECT_NEAR(0.0, weighted.X(), 1e-12);
+    EXPECT_NEAR(0.0, weighted.Y(), 1e-12);
+    EXPECT_NEAR(0.0, weighted.Z(), 1e-12);
+  }
+}
+
+//////////////////////////////////////////////////
 TEST(CylinderTest, VolumeBelowFloat)
 {
   float length = 4.0f;
