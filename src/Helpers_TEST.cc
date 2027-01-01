@@ -616,6 +616,18 @@ TEST(HelpersTest, timePointToString)
   point += std::chrono::milliseconds(125);
   s = math::timePointToString(point);
   EXPECT_STREQ(s.c_str(), std::string("00 00:01:23.125").c_str());
+
+  // Negative time points, e.g. the -1s that stringToTimePoint returns when
+  // it can't parse the string
+  point = math::stringToTimePoint("not a time");
+  s = math::timePointToString(point);
+  EXPECT_EQ(s, "-00 00:00:01.000");
+
+  point = math::secNsecToTimePoint(0, 0);
+  point -= std::chrono::hours(25);
+  point -= std::chrono::milliseconds(500);
+  s = math::timePointToString(point);
+  EXPECT_EQ(s, "-01 01:00:00.500");
 }
 
 /////////////////////////////////////////////////
@@ -640,6 +652,19 @@ TEST(HelpersTest, durationToString)
   duration1 += std::chrono::milliseconds(125);
   s = math::durationToString(duration1);
   EXPECT_STREQ(s.c_str(), std::string("00 00:01:23.125").c_str());
+
+  duration1 = -std::chrono::seconds(1);
+  s = math::durationToString(duration1);
+  EXPECT_EQ(s, "-00 00:00:01.000");
+
+  duration1 = -(std::chrono::minutes(1) + std::chrono::milliseconds(125));
+  s = math::durationToString(duration1);
+  EXPECT_EQ(s, "-00 00:01:00.125");
+
+  // Less than a millisecond is printed as zero, without a sign
+  duration1 = -std::chrono::microseconds(1);
+  s = math::durationToString(duration1);
+  EXPECT_EQ(s, "00 00:00:00.000");
 }
 
 /////////////////////////////////////////////////
