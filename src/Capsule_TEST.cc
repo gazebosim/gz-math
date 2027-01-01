@@ -292,13 +292,21 @@ TEST(CapsuleTest, CenterOfVolumeBelowParallelPlane)
   // Integrating that area and its first moment from -r to each offset
   // gives these X centroids.
   for (const auto &normal : {math::Vector3d::UnitX, rotatedNormal,
-      math::Vector3d(1, 0, 2e-16)})
+      math::Vector3d(1, 0, 2e-16), math::Vector3d(1, 0, 1e-14)})
   {
     const auto check = [&](double _offset, double _expectedX)
     {
       SCOPED_TRACE(_offset);
       SCOPED_TRACE(normal);
-      const auto center = cap.CenterOfVolumeBelow(math::Planed(normal, _offset));
+      const math::Planed plane(normal, _offset);
+      const double chord = std::sqrt(radius * radius - _offset * _offset);
+      const double cylVolume = length * (radius * radius *
+          std::acos(-_offset / radius) + _offset * chord);
+      const double h = radius + _offset;
+      const double sphereVolume = GZ_PI * h * h * (radius - h / 3);
+      EXPECT_NEAR(cylVolume + sphereVolume, cap.VolumeBelow(plane), 1e-12);
+
+      const auto center = cap.CenterOfVolumeBelow(plane);
       ASSERT_TRUE(center.has_value());
       EXPECT_NEAR(_expectedX, center->X(), 1e-12);
       EXPECT_NEAR(0.0, center->Y(), 1e-12);
@@ -310,6 +318,48 @@ TEST(CapsuleTest, CenterOfVolumeBelowParallelPlane)
   }
 }
 
+//////////////////////////////////////////////////
+TEST(CapsuleTest, ObliquePlanesCrossingEquators)
+{
+  const math::Capsuled cap(1.0, 0.7);
+  struct Cut
+  {
+    math::Vector3d normal;
+    double offset;
+    double volume;
+    math::Vector3d center;
+  };
+
+  // Reference values come from numerical integration of the circular
+  // slice area and its first moments along the capsule's axis. The
+  // first cut crosses both equators and the other two cross one each.
+  const Cut cuts[] = {
+    {{0.8, 0, 0.6}, 0.17, 1.883730085025410,
+     {-0.120681200919821, 0, -0.290587806165818}},
+    {{0.36, 0.48, -0.8}, -0.1, 1.296001118995359,
+     {-0.108943404191054 * 0.6, -0.108943404191054 * 0.8,
+      0.521091244131526}},
+    {{0.6, 0, 0.8}, -0.37, 0.795142774216599,
+     {-0.163705308964141, 0, -0.676134051323616}},
+  };
+
+  for (const auto &cut : cuts)
+  {
+    SCOPED_TRACE(cut.normal);
+    SCOPED_TRACE(cut.offset);
+    for (const double scale : {1.0, 2.0})
+    {
+      SCOPED_TRACE(scale);
+      const math::Planed plane(cut.normal * scale, cut.offset * scale);
+      EXPECT_NEAR(cut.volume, cap.VolumeBelow(plane), 1e-11);
+      const auto center = cap.CenterOfVolumeBelow(plane);
+      ASSERT_TRUE(center.has_value());
+      EXPECT_NEAR(cut.center.X(), center->X(), 1e-11);
+      EXPECT_NEAR(cut.center.Y(), center->Y(), 1e-11);
+      EXPECT_NEAR(cut.center.Z(), center->Z(), 1e-11);
+    }
+  }
+}
 
 //////////////////////////////////////////////////
 TEST(CapsuleTest, VolumeBelowFloat)

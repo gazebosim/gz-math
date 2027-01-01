@@ -45,6 +45,7 @@
 #include <limits>
 #include <type_traits>
 #include <utility>
+#include <gz/math/Helpers.hh>
 #include <gz/math/config.hh>
 
 namespace gz::math
@@ -119,6 +120,63 @@ namespace detail
     auto sd = std::sqrt(halfChordSquared(p, R));
     return p * (5 * R2 - 2 * p2) * sd / 8
          + 3 * R2 * R2 * std::asin(p / R) / 8;
+  }
+
+  /// \brief Volume and first moments of the hemisphere z >= 0 below
+  /// a plane. The divergence theorem reduces the volume to the boundary
+  /// areas and the first moments to integrals over the two flat faces.
+  /// \param[in] r Hemisphere radius.
+  /// \param[in] d Plane offset: below means n . point <= d.
+  /// \param[in] nxy Magnitude of the unit plane normal's radial component.
+  /// \param[in] nz Axial component of the unit plane normal.
+  /// \return {volume, axial moment, radial moment}.
+  template<typename T>
+  std::array<T, 3> hemisphereWetMoments(T r, T d, T nxy, T nz)
+  {
+    const T pi = static_cast<T>(GZ_PI);
+    const T r2 = r * r;
+    const T fullVolume = 2 * pi * r2 * r / 3;
+    const T fullAxialMoment = pi * r2 * r2 / 4;
+    const T equator = r * nxy;
+    if (d <= (nz > 0 ? -equator : -r))
+      return {0, 0, 0};
+    if (d >= (nz < 0 ? equator : r))
+      return {fullVolume, fullAxialMoment, 0};
+
+    const T rho2 = halfChordSquared(d, r);
+    if (d <= -equator || d >= equator)
+    {
+      // A cut outside the equator leaves a spherical cap entirely on
+      // one side of the plane. Use its moments directly near tangency.
+      const T h = r - std::abs(d);
+      const T capVolume = pi * h * h * (r - h / 3);
+      const T capMoment = pi * rho2 * rho2 / 4;
+      if (d <= -equator)
+        return {capVolume, -nz * capMoment, -nxy * capMoment};
+      return {fullVolume - capVolume, fullAxialMoment - nz * capMoment,
+          -nxy * capMoment};
+    }
+
+    // The plane and equator each contribute a circular segment.
+    const T rho = std::sqrt(rho2);
+    const T q = std::clamp(d * nz / nxy, -rho, rho);
+    const T p = std::clamp(d / nxy, -r, r);
+
+    // Spherical boundary area divided by r^2, from Gauss-Bonnet.
+    const T cosine = std::clamp(-nz * r / rho, T(-1), T(1));
+    const T area = 2 * (pi + std::acos(-q / rho) * d / r -
+        std::acos(cosine));
+    const T volume = (r2 * r * area + d * circSegArea(q, rho)) / 3;
+    if (volume <= 0)
+      return {0, 0, 0};
+
+    // Integral of R^2 - s^2 over the disk segment s <= u.
+    const auto face = [pi](T u, T R)
+    {
+      return 4 * r2p2_32_Antideriv(u, R) / 3 + pi * R * R * R * R / 4;
+    };
+    const T cut = face(q, rho);
+    return {volume, (face(p, r) - nz * cut) / 2, -nxy * cut / 2};
   }
 
   /// \brief 10-point Gauss-Legendre nodes on [-1, 1].
