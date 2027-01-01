@@ -134,6 +134,22 @@ TEST(AngleTest, Angle)
 }
 
 /////////////////////////////////////////////////
+TEST(AngleTest, InclusiveComparisonTolerance)
+{
+  const math::Angle zero(0.0);
+  const math::Angle nearZero(0.0005);
+  const math::Angle outside(0.002);
+
+  EXPECT_TRUE(zero == nearZero);
+  EXPECT_TRUE(zero >= nearZero);
+  EXPECT_TRUE(nearZero <= zero);
+
+  EXPECT_FALSE(zero == outside);
+  EXPECT_FALSE(zero >= outside);
+  EXPECT_FALSE(outside <= zero);
+}
+
+/////////////////////////////////////////////////
 TEST(AngleTest, StreamExtraction)
 {
   math::Angle angle;
