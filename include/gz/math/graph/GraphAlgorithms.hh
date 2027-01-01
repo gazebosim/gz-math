@@ -22,6 +22,7 @@
 #include <queue>
 #include <sstream>
 #include <stack>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -540,58 +541,56 @@ namespace graph
     return out;
   }
 
-  /// \brief Check whether an undirected graph contains any cycle.
+  /// \brief Find the root of a vertex in a disjoint-set (union-find) parent
+  /// map, applying path halving along the way.
+  /// \param[in,out] _parent Map from vertex ID to its parent vertex ID.
+  /// \param[in] _id Vertex ID to query.
+  /// \return Root vertex ID of the component containing _id.
+  inline VertexId FindRoot(
+      std::unordered_map<VertexId, VertexId> &_parent, VertexId _id)
+  {
+    auto it = _parent.try_emplace(_id, _id).first;
+    while (it->second != _id)
+    {
+      // Shorten the path while walking up.
+      it->second = _parent.at(it->second);
+      _id = it->second;
+      it = _parent.find(_id);
+    }
+    return _id;
+  }
+
+  /// \brief Check whether an undirected graph contains a cycle using
+  /// union-find (disjoint-set union) over its edges.
   ///
-  /// Uses iterative depth-first search across all connected components in
-  /// O(V + E) time. Tracking the parent edge id rather than just the parent
-  /// vertex ensures self-loops and parallel edges are also detected as cycles.
+  /// Self-loops and parallel edges are also detected as cycles. A
+  /// DirectedGraph can be checked by converting it with ToUndirectedGraph()
+  /// first; in that case, the direction of the edges is ignored.
   ///
   /// \param[in] _graph Undirected graph to inspect.
   /// \return True if the graph contains at least one cycle, false otherwise.
   template <typename V, typename E>
   bool HasCycles(const UndirectedGraph<V, E> &_graph)
   {
-    std::unordered_set<VertexId> visited;
-
-    for (auto const &vertexPair : _graph.Vertices())
+    // A graph without cycles always has fewer edges than vertices.
+    if (!_graph.Edges().empty() &&
+        _graph.Edges().size() >= _graph.Vertices().size())
     {
-      const VertexId start = vertexPair.first;
-      if (visited.count(start) > 0)
-        continue;
+      return true;
+    }
 
-      // Stack holds {current vertex id, parent edge id}.
-      std::stack<std::pair<VertexId, EdgeId>> pending;
-      pending.push({start, kNullId});
+    // Union-find: an edge within the same component closes a cycle.
+    std::unordered_map<VertexId, VertexId> parent;
+    parent.reserve(_graph.Vertices().size());
 
-      while (!pending.empty())
-      {
-        const VertexId curr = pending.top().first;
-        const EdgeId parentEdge = pending.top().second;
-        pending.pop();
-
-        // Already visited via another path -> cycle found.
-        if (visited.count(curr) > 0)
-          return true;
-
-        visited.insert(curr);
-
-        for (auto const &edgePair : _graph.IncidentsFrom(curr))
-        {
-          const EdgeId edgeId = edgePair.first;
-          if (edgeId == parentEdge)
-            continue;
-
-          const VertexId neighbor = edgePair.second.get().From(curr);
-          if (neighbor == kNullId)
-            continue;
-
-          // Self-loop or back-edge to an already visited vertex -> cycle found.
-          if (neighbor == curr || visited.count(neighbor) > 0)
-            return true;
-
-          pending.push({neighbor, edgeId});
-        }
-      }
+    for (auto const &edgePair : _graph.Edges())
+    {
+      const auto vertices = edgePair.second.get().Vertices();
+      const VertexId rootA = FindRoot(parent, vertices.first);
+      const VertexId rootB = FindRoot(parent, vertices.second);
+      if (rootA == rootB)
+        return true;
+      parent[rootA] = rootB;
     }
 
     return false;
