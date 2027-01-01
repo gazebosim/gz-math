@@ -89,11 +89,16 @@ namespace gz::math
     public: double MaxJerk() const;
 
     /// \brief Limit velocity, acceleration and jerk.
+    /// If _vel is NaN, or infinite without a velocity limit in that direction,
+    /// it is ignored and _prevVel is used as the velocity to limit. An infinite
+    /// _vel with a velocity limit is treated as a request for that limit.
+    /// The result is always finite if _prevVel and _prevPrevVel are finite.
     /// \param [in, out] _vel Velocity to limit [m/s].
     /// \param [in] _prevVel Previous velocity to _vel [m/s].
     /// \param [in] _prevPrevVel Previous velocity to _prevVel [m/s].
     /// \param [in] _dt Time step.
-    /// \return Limiting difference, which is (out _vel - in _vel).
+    /// \return Limiting difference, which is (out _vel - in _vel). It is not
+    /// finite if the input _vel is not finite.
     public: double Limit(double &_vel,
                          double _prevVel,
                          double _prevPrevVel,
