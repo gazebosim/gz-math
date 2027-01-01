@@ -33,6 +33,10 @@ namespace gz::math
   /// keeps track of PID-error states and control inputs given
   /// the state of a system and a user specified target state.
   /// It includes a user-adjustable command offset term (feed-forward).
+  ///
+  /// ## Example
+  ///
+  /// \snippet examples/pid_example.cc complete
   // cppcheck-suppress class_X_Y
   class GZ_MATH_VISIBLE PID
   {

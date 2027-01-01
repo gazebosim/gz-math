@@ -41,6 +41,9 @@ target_link_libraries(matrix3_example gz-math::gz-math)
 add_executable(piecewise_scalar_field3_example piecewise_scalar_field3_example.cc)
 target_link_libraries(piecewise_scalar_field3_example gz-math::gz-math)
 
+add_executable(pid_example pid_example.cc)
+target_link_libraries(pid_example gz-math::gz-math)
+
 add_executable(polynomial3_example polynomial3_example.cc)
 target_link_libraries(polynomial3_example gz-math::gz-math)
 
