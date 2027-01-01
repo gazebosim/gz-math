@@ -137,7 +137,8 @@ namespace detail
     const T r2 = r * r;
     const T fullVolume = 2 * pi * r2 * r / 3;
     const T fullAxialMoment = pi * r2 * r2 / 4;
-    const T equator = r * nxy;
+    // Roundoff in the normalized radial component can put it above 1.
+    const T equator = std::min(r, r * nxy);
     if (d <= (nz > 0 ? -equator : -r))
       return {0, 0, 0};
     if (d >= (nz < 0 ? equator : r))

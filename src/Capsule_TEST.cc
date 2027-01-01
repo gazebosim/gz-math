@@ -319,6 +319,17 @@ TEST(CapsuleTest, CenterOfVolumeBelowParallelPlane)
 }
 
 //////////////////////////////////////////////////
+TEST(CapsuleTest, VolumeBelowTangentPlane)
+{
+  const math::Capsuled cap(1.0, 0.5);
+  const auto normal = math::Vector3d(0.1, 1, 1e-16).Normalized();
+  const math::Planed lower(normal, -0.5);
+  const math::Planed upper(normal, 0.5);
+  EXPECT_NEAR(0.0, cap.VolumeBelow(lower), 1e-12);
+  EXPECT_NEAR(cap.Volume(), cap.VolumeBelow(upper), 1e-12);
+}
+
+//////////////////////////////////////////////////
 TEST(CapsuleTest, ObliquePlanesCrossingEquators)
 {
   const math::Capsuled cap(1.0, 0.7);
