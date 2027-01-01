@@ -15,6 +15,8 @@
  *
 */
 
+#include <cmath>
+
 #include "gz/math/Helpers.hh"
 #include "gz/math/SpeedLimiter.hh"
 
@@ -135,9 +137,20 @@ double SpeedLimiter::Limit(double &_vel, double _prevVel, double _prevPrevVel,
 {
   const double vUnclamped = _vel;
 
+  // Callers feed the result back as the previous velocity, so they would never
+  // recover from a non-finite one. Infinity is fine if it can be clamped.
+  double target = _vel;
+  this->LimitVelocity(target);
+  if (!std::isfinite(target))
+    _vel = _prevVel;
+
   this->LimitJerk(_vel, _prevVel, _prevPrevVel, _dt);
   this->LimitAcceleration(_vel, _prevVel, _dt);
   this->LimitVelocity(_vel);
+
+  // The derivatives of a huge finite velocity can overflow
+  if (!std::isfinite(_vel))
+    _vel = _prevVel;
 
   return _vel - vUnclamped;
 }
