@@ -40,7 +40,10 @@
 #define GZ_MATH_DETAIL_WET_VOLUME_HH_
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <limits>
+#include <type_traits>
 #include <utility>
 #include <gz/math/config.hh>
 
@@ -49,6 +52,14 @@ namespace gz::math
 inline namespace GZ_MATH_VERSION_NAMESPACE {
 namespace detail
 {
+  // Factor R^2 - p^2 so it is exactly zero at p = +/-R even when
+  // the compiler contracts a multiplication and subtraction into an FMA.
+  template<typename T>
+  T halfChordSquared(T p, T R)
+  {
+    return (R - p) * (R + p);
+  }
+
   /// \brief Area of a circular segment for a circle of radius R at
   /// signed distance p from the center.  Valid for |p| <= R.
   /// A(p) = R^2 * arccos(-p/R) + p * sqrt(R^2 - p^2)
@@ -56,9 +67,15 @@ namespace detail
   template<typename T>
   T circSegArea(T p, T R)
   {
-    auto R2 = R * R;
-    auto diff = R2 - p * p;
-    return R2 * std::acos(-p / R) + p * std::sqrt(diff);
+    // Near p = -R the two terms nearly cancel. Evaluate float inputs
+    // in double precision before rounding the segment area back to T.
+    using CalcT = std::conditional_t<std::is_same_v<T, float>, double, T>;
+    const auto pCalc = static_cast<CalcT>(p);
+    const auto rCalc = static_cast<CalcT>(R);
+    const auto R2 = rCalc * rCalc;
+    const auto diff = halfChordSquared(pCalc, rCalc);
+    return static_cast<T>(R2 * std::acos(-pCalc / rCalc)
+        + pCalc * std::sqrt(diff));
   }
 
   /// \brief Antiderivative of circSegArea(p, R) w.r.t. p (|p| <= R).
@@ -70,7 +87,7 @@ namespace detail
   T circSegAreaAntideriv(T p, T R)
   {
     auto R2 = R * R;
-    auto diff = R2 - p * p;
+    auto diff = halfChordSquared(p, R);
     auto sd = std::sqrt(diff);
     return R2 * p * std::acos(-p / R) + R2 * sd - diff * sd / 3;
   }
@@ -84,7 +101,7 @@ namespace detail
   {
     auto R2 = R * R;
     auto p2 = p * p;
-    auto sd = std::sqrt(R2 - p2);
+    auto sd = std::sqrt(halfChordSquared(p, R));
     return R2 * (4 * p2 - R2) / 8 * std::acos(-p / R)
          + p * (R2 + 2 * p2) / 8 * sd;
   }
@@ -99,7 +116,7 @@ namespace detail
   {
     auto R2 = R * R;
     auto p2 = p * p;
-    auto sd = std::sqrt(R2 - p2);
+    auto sd = std::sqrt(halfChordSquared(p, R));
     return p * (5 * R2 - 2 * p2) * sd / 8
          + 3 * R2 * R2 * std::asin(p / R) / 8;
   }
@@ -138,6 +155,83 @@ namespace detail
       sum += static_cast<T>(gl10Weights[i])
            * f(mid + halfW * static_cast<T>(gl10Nodes[i]));
     return sum * halfW;
+  }
+
+  /// \brief Whether a cutting plane is near enough to parallel to a
+  /// cylinder's axis that the closed-form slice integrals cancel
+  /// catastrophically. The chord offset p(z) = (d - nz*z) / nxy then
+  /// varies by only dp = |nz| * length / nxy over the whole cylinder,
+  /// so the antiderivatives are differenced over an interval of width
+  /// dp and the axial moment divides that difference by nz again,
+  /// leaving a relative error near eps * (r / dp)^2 in the centre of
+  /// volume. Below dp ~ eps^(1/4) * r that error exceeds about
+  /// sqrt(eps), so integrate over z by quadrature instead (see
+  /// cylinderWetMoments), whose integrand barely varies there.
+  template<typename T>
+  bool cylinderNearParallel(T r, T length, T nxy, T nz)
+  {
+    auto dp = std::abs(nz) * length / nxy;
+    return dp <= 4 * r * std::sqrt(std::sqrt(
+        std::numeric_limits<T>::epsilon()));
+  }
+
+  /// \brief Volume and first moments of the part of a Z-aligned
+  /// cylinder below a plane, by Gauss-Legendre quadrature over z.
+  /// Used when the plane is near-parallel to the axis, where the
+  /// closed-form antiderivatives cancel (see cylinderNearParallel);
+  /// it also covers the exactly parallel case nz == 0.
+  /// \param[in] r Cylinder radius.
+  /// \param[in] halfLen Half the cylinder length.
+  /// \param[in] d Plane offset: below means n . point <= d.
+  /// \param[in] nxy Magnitude of the plane normal's radial component.
+  /// \param[in] nz Axial component of the plane normal.
+  /// \return {volume, axial moment integral of z * A(z),
+  /// perpendicular moment integral of m_perp(p(z))}, where A(z) is
+  /// the submerged slice area and m_perp is the slice's first moment
+  /// along the radial normal direction.
+  template<typename T>
+  std::array<T, 3> cylinderWetMoments(T r, T halfLen,
+                                      T d, T nxy, T nz)
+  {
+    // Split where p(z) crosses +-r, so the slice area is smooth on
+    // each segment (p is clamped to [-r, r] outside).
+    std::array<T, 4> bounds{-halfLen, halfLen, halfLen, halfLen};
+    std::size_t count = 2;
+    if (std::abs(nz) > 0)
+    {
+      for (auto pEdge : {r, -r})
+      {
+        auto zEdge = (d - nxy * pEdge) / nz;
+        if (zEdge > -halfLen && zEdge < halfLen)
+          bounds[count++] = zEdge;
+      }
+    }
+    // Sort the whole array: the unused slots are halfLen, so the
+    // first count entries are the segment bounds either way, and
+    // this avoids a GCC false positive (as in Cone).
+    std::sort(bounds.begin(), bounds.end());
+
+    auto segArea = [&](T z)
+    {
+      auto p = std::clamp((d - nz * z) / nxy, -r, r);
+      return circSegArea(p, r);
+    };
+    auto zTimesArea = [&](T z) { return z * segArea(z); };
+    auto perpMoment = [&](T z)
+    {
+      auto p = std::clamp((d - nz * z) / nxy, -r, r);
+      auto diff = halfChordSquared(p, r);
+      return -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
+    };
+
+    std::array<T, 3> moments{0, 0, 0};
+    for (std::size_t seg = 0; seg + 1 < count; ++seg)
+    {
+      moments[0] += glIntegrate(segArea, bounds[seg], bounds[seg + 1]);
+      moments[1] += glIntegrate(zTimesArea, bounds[seg], bounds[seg + 1]);
+      moments[2] += glIntegrate(perpMoment, bounds[seg], bounds[seg + 1]);
+    }
+    return moments;
   }
 
   /// \brief Axial interval [zLo, zHi] within [-halfLen, halfLen] where
