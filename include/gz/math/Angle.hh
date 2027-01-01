@@ -186,12 +186,14 @@ namespace gz::math
 
     /// \brief Equality operator, result = this == _angle.
     /// \param[in] _angle Angle to check for equality.
-    /// \return True if this == _angle.
+    /// \return True if the angles are equal within a tolerance
+    /// of 1e-3 radians.
     public: bool operator==(const Angle &_angle) const;
 
     /// \brief Inequality operator
     /// \param[in] _angle Angle to check for inequality.
-    /// \return True if this != _angle.
+    /// \return True if the angles are not equal within a tolerance
+    /// of 1e-3 radians.
     public: bool operator!=(const Angle &_angle) const;
 
     /// \brief Less than operator.
@@ -201,7 +203,8 @@ namespace gz::math
 
     /// \brief Less than or equal operator.
     /// \param[in] _angle Angle to check.
-    /// \return True if this <= _angle.
+    /// \return True if this is less than _angle or equal within
+    /// a tolerance of 1e-3 radians.
     public: bool operator<=(const Angle &_angle) const;
 
     /// \brief Greater than operator.
@@ -211,7 +214,8 @@ namespace gz::math
 
     /// \brief Greater than or equal operator.
     /// \param[in] _angle Angle to check.
-    /// \return True if this >= _angle.
+    /// \return True if this is greater than _angle or equal within
+    /// a tolerance of 1e-3 radians.
     public: bool operator>=(const Angle &_angle) const;
 
     /// \brief Stream insertion operator. Outputs in radians.

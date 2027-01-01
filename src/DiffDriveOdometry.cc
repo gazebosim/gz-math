@@ -116,9 +116,19 @@ bool DiffDriveOdometry::Initialized() const
 bool DiffDriveOdometry::Update(const Angle &_leftPos, const Angle &_rightPos,
                       const clock::time_point &_time)
 {
+  if (!this->dataPtr->initialized)
+  {
+    return false;
+  }
+
   // Compute x, y and heading using velocity
   const std::chrono::duration<double> dt =
     _time - this->dataPtr->lastUpdateTime;
+
+  // We cannot estimate the speed if the time interval is zero (or near
+  // zero).
+  if (equal(0.0, dt.count()))
+    return false;
 
   // Get current wheel joint positions:
   const double leftWheelCurPos = *_leftPos * this->dataPtr->leftWheelRadius;
@@ -141,11 +151,6 @@ bool DiffDriveOdometry::Update(const Angle &_leftPos, const Angle &_rightPos,
     this->dataPtr->wheelSeparation;
 
   this->dataPtr->IntegrateExact(linear, angular);
-
-  // We cannot estimate the speed if the time interval is zero (or near
-  // zero).
-  if (equal(0.0, dt.count()))
-    return false;
 
   this->dataPtr->lastUpdateTime = _time;
 
