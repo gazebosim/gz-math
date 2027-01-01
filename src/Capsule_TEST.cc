@@ -197,6 +197,23 @@ TEST(CapsuleTest, VolumeBelow)
 }
 
 //////////////////////////////////////////////////
+TEST(CapsuleTest, ObliquePlaneThroughCenter)
+{
+  // The cylinder section spans both chord endpoints. Non-exact radius
+  // squares can expose rounding errors with fused multiply-add.
+  const math::Planed plane(math::Vector3d(0.6, 0, 0.8), 0.0);
+  for (int i = 1; i <= 50; ++i)
+  {
+    const math::Capsuled shape(1.0, i / 100.0);
+    SCOPED_TRACE(shape.Radius());
+    EXPECT_NEAR(shape.Volume() / 2, shape.VolumeBelow(plane), 1e-12);
+    const auto center = shape.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_TRUE(center->IsFinite());
+  }
+}
+
+//////////////////////////////////////////////////
 TEST(CapsuleTest, CenterOfVolumeBelow)
 {
   // Fully below: centroid at origin
