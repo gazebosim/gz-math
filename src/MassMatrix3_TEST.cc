@@ -682,6 +682,62 @@ TEST(MassMatrix3dTest, PrincipalAxesOffsetNoRepeat)
 }
 
 /////////////////////////////////////////////////
+TEST(MassMatrix3dTest, PrincipalAxesOffsetScale)
+{
+  // The principal axes don't depend on the units of the inertia matrix.
+  // Divide by the scale before comparing, since EXPECT_EQ uses an absolute
+  // tolerance.
+  for (const double scale : {1e-6, 1e-3, 1.0, 1e2, 1e4, 1e6})
+  {
+    SCOPED_TRACE(scale);
+    for (const double tol : {1e-6, -1e-6})
+    {
+      SCOPED_TRACE(tol);
+      const math::MassMatrix3d m(1.0,
+        scale * math::Vector3d(19, 17, 12),
+        scale * math::Vector3d(0.875, 0, 0));
+      EXPECT_TRUE(m.IsValid());
+      const math::Matrix3d R(m.PrincipalAxesOffset(tol));
+      const auto moments = m.PrincipalMoments(tol) / scale;
+      const math::Matrix3d L(moments[0], 0, 0,
+                             0, moments[1], 0,
+                             0, 0, moments[2]);
+      EXPECT_EQ(m.Moi() * (1.0 / scale), R * L * R.Transposed());
+    }
+  }
+}
+
+/////////////////////////////////////////////////
+TEST(MassMatrix3dTest, PrincipalAxesOffsetNearlyAligned)
+{
+  // Small products of inertia, so that one principal axis is almost
+  // parallel to the x axis. These are above the relative tolerance.
+  for (const double offDiagonal : {0.0027, -0.0027, 0.0003})
+  {
+    SCOPED_TRACE(offDiagonal);
+    for (const math::Vector3d &ixxyyzz : {
+           math::Vector3d(19, 16, 13), math::Vector3d(19, 13, 16),
+           math::Vector3d(16, 19, 13), math::Vector3d(13, 16, 19)})
+    {
+      SCOPED_TRACE(ixxyyzz);
+      const math::MassMatrix3d m(1.0, ixxyyzz,
+        math::Vector3d(offDiagonal, 0, 0.05));
+      EXPECT_TRUE(m.IsValid());
+      VerifyPrincipalMomentsAndAxes(m);
+      VerifyPrincipalMomentsAndAxes(m, -1e-6);
+    }
+  }
+
+  // Only Ixy is not zero
+  VerifyPrincipalMomentsAndAxes(math::MassMatrix3d(1.0,
+    math::Vector3d(19, 16, 13), math::Vector3d(0.0027, 0, 0)));
+
+  // Ixy is much smaller than Iyz
+  VerifyPrincipalMomentsAndAxes(math::MassMatrix3d(1.0,
+    math::Vector3d(10, 10, 10), math::Vector3d(0.00002, 0, 2.4)));
+}
+
+/////////////////////////////////////////////////
 TEST(MassMatrix3dTest, EquivalentBox)
 {
   // Default mass matrix with non-negative inertia
