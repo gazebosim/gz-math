@@ -243,8 +243,29 @@ namespace gz::math
       }
       else if (fabs(dot + 1.0) <= 1e-6)
       {
-        // the vectors are opposite
-        this->Set(-1, 0, 0, 0, -1, 0, 0, 0, -1);
+        // the vectors are opposite, so rotate by pi about any axis that is
+        // orthogonal to _v1. Crossing with the unit vector least aligned with
+        // _v1 keeps the cross product well away from zero. This is the same
+        // axis that Quaternion::SetFrom2Axes uses.
+        const Vector3<T> absV1 = _v1.Abs();
+        Vector3<T> other = Vector3<T>::UnitZ;
+        if (absV1.X() < absV1.Y() && absV1.X() < absV1.Z())
+          other = Vector3<T>::UnitX;
+        else if (absV1.Y() < absV1.Z())
+          other = Vector3<T>::UnitY;
+        const Vector3<T> axis = _v1.Cross(other).Normalize();
+
+        // R = 2 * axis * axis^T - I
+        this->Set(
+            2 * axis.X() * axis.X() - 1,
+            2 * axis.X() * axis.Y(),
+            2 * axis.X() * axis.Z(),
+            2 * axis.Y() * axis.X(),
+            2 * axis.Y() * axis.Y() - 1,
+            2 * axis.Y() * axis.Z(),
+            2 * axis.Z() * axis.X(),
+            2 * axis.Z() * axis.Y(),
+            2 * axis.Z() * axis.Z() - 1);
         return;
       }
 
