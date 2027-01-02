@@ -127,7 +127,9 @@ namespace gz::math
       // A triangle without an area doesn't contain any points
       const Vector2d v1 = corners[1] - corners[0];
       const Vector2d v2 = corners[2] - corners[0];
-      if (v1.X() * v2.Y() == v1.Y() * v2.X())
+      const double left = v1.X() * v2.Y();
+      const double right = v1.Y() * v2.X();
+      if (!(left < right || left > right))
         return false;
 
       bool allLeft = true;
