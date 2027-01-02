@@ -183,6 +183,36 @@ TEST(SphereTest, VolumeBelow)
     Planed _plane(Vector3d{0, 0, 1}, -0.5);
     EXPECT_NEAR(10.60288, sphere.VolumeBelow(_plane), 1e-3);
   }
+
+  // Scaling the normal and offset by the same factor describes the
+  // same plane (normal . point <= offset), as in the other shapes.
+  {
+    Planed _plane(Vector3d{0, 0, 2}, 1.0);
+    EXPECT_NEAR(22.90745, sphere.VolumeBelow(_plane), 1e-3);
+  }
+
+  {
+    Planed _plane(Vector3d{0, 0, 0.5}, 0.25);
+    EXPECT_NEAR(22.90745, sphere.VolumeBelow(_plane), 1e-3);
+  }
+
+  {
+    Planed _plane(Vector3d{0, 3, 4}, 2.5);
+    Planed _unitPlane(Vector3d{0, 0.6, 0.8}, 0.5);
+    EXPECT_NEAR(sphere.VolumeBelow(_unitPlane),
+                sphere.VolumeBelow(_plane), 1e-9);
+  }
+
+  // A zero normal leaves either everything or nothing below the plane.
+  {
+    Planed _plane(Vector3d{0, 0, 0}, 0.0);
+    EXPECT_NEAR(sphere.Volume(), sphere.VolumeBelow(_plane), 1e-9);
+  }
+
+  {
+    Planed _plane(Vector3d{0, 0, 0}, -1.0);
+    EXPECT_NEAR(0.0, sphere.VolumeBelow(_plane), 1e-9);
+  }
 }
 
 //////////////////////////////////////////////////
@@ -257,6 +287,31 @@ TEST(SphereTest, CenterOfVolumeBelow)
 
     EXPECT_EQ(
       Vector3d(0, 0.3375, 0), sphere.CenterOfVolumeBelow(_plane).value());
+  }
+
+  {
+    // Scaling the normal and offset by the same factor describes the
+    // same plane as the y = 0.8 case above.
+    Planed _plane(Vector3d{0, 2, 0}, Vector2d(0, 0), 0.8 * r);
+    EXPECT_EQ(
+      Vector3d(0, -0.3375, 0), sphere.CenterOfVolumeBelow(_plane).value());
+  }
+
+  {
+    // Tangent plane: no volume lies below it, so there is no center.
+    Planed _plane(Vector3d{0, 0, 1}, Vector2d(0, 0), -r);
+    EXPECT_FALSE(sphere.CenterOfVolumeBelow(_plane).has_value());
+  }
+
+  {
+    // A zero normal leaves either everything or nothing below the plane.
+    Planed _plane(Vector3d{0, 0, 0}, Vector2d(0, 0), 0.0);
+    EXPECT_EQ(Vector3d(0, 0, 0), sphere.CenterOfVolumeBelow(_plane).value());
+  }
+
+  {
+    Planed _plane(Vector3d{0, 0, 0}, Vector2d(0, 0), -1.0);
+    EXPECT_FALSE(sphere.CenterOfVolumeBelow(_plane).has_value());
   }
 
   {
