@@ -17,6 +17,9 @@
 #ifndef GZ_MATH_TRIANGLE_HH_
 #define GZ_MATH_TRIANGLE_HH_
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <set>
 #include <gz/math/Helpers.hh>
 #include <gz/math/Line2.hh>
@@ -114,25 +117,60 @@ namespace gz::math
     /// \return True if the point is inside or on the triangle.
     public: bool Contains(const math::Vector2<T> &_pt) const
     {
-      // Compute vectors
-      math::Vector2<T> v0 = this->pts[2] -this->pts[0];
-      math::Vector2<T> v1 = this->pts[1] -this->pts[0];
-      math::Vector2<T> v2 = _pt - this->pts[0];
+      // Use doubles, so that integers can't overflow
+      const Vector2d pt(_pt.X(), _pt.Y());
+      const Vector2d corners[3] = {
+        Vector2d(this->pts[0].X(), this->pts[0].Y()),
+        Vector2d(this->pts[1].X(), this->pts[1].Y()),
+        Vector2d(this->pts[2].X(), this->pts[2].Y())};
 
-      // Compute dot products
-      double dot00 = v0.Dot(v0);
-      double dot01 = v0.Dot(v1);
-      double dot02 = v0.Dot(v2);
-      double dot11 = v1.Dot(v1);
-      double dot12 = v1.Dot(v2);
+      // A triangle without an area doesn't contain any points
+      const Vector2d v1 = corners[1] - corners[0];
+      const Vector2d v2 = corners[2] - corners[0];
+      if (v1.X() * v2.Y() == v1.Y() * v2.X())
+        return false;
 
-      // Compute barycentric coordinates
-      double invDenom = 1.0 / (dot00 * dot11 - dot01 * dot01);
-      double u = (dot11 * dot02 - dot01 * dot12) * invDenom;
-      double v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+      bool allLeft = true;
+      bool allRight = true;
+      for (int i = 0; i < 3; ++i)
+      {
+        const Vector2d &start = corners[i];
+        const Vector2d &end = corners[(i + 1) % 3];
+        const Vector2d side = end - start;
+        const Vector2d diff = pt - start;
 
-      // Check if point is in triangle
-      return (u >= 0) && (v >= 0) && (u + v <= 1);
+        // The sign is the side of the line that the point is on, and the value
+        // is the distance to the line times its length.
+        const double cross = side.X() * diff.Y() - side.Y() * diff.X();
+
+        // A point on the line can be off by the rounding error of the
+        // coordinates
+        const double size = std::max(start.Abs().Max(), end.Abs().Max());
+        const double tolerance = side.Length() * size * 2.0 *
+          std::max(static_cast<double>(std::numeric_limits<T>::epsilon()),
+                   std::numeric_limits<double>::epsilon());
+
+        // Check if the point is on this side, between the two corners
+        const double along = side.Dot(diff);
+        if (std::abs(cross) < tolerance && along > -tolerance &&
+            along < side.SquaredLength() + tolerance)
+        {
+          return true;
+        }
+
+        allLeft = allLeft && cross > 0.0;
+        allRight = allRight && cross < 0.0;
+      }
+
+      // Inside if the point is on the same side of all three lines. Rounding
+      // errors can hide that the point is past the end of a very thin triangle,
+      // so check the bounds too.
+      const auto [minX, maxX] = std::minmax(
+        {corners[0].X(), corners[1].X(), corners[2].X()});
+      const auto [minY, maxY] = std::minmax(
+        {corners[0].Y(), corners[1].Y(), corners[2].Y()});
+      return (allLeft || allRight) &&
+        pt.X() >= minX && pt.X() <= maxX && pt.Y() >= minY && pt.Y() <= maxY;
     }
 
     /// \brief Get whether the given line intersects this triangle.
