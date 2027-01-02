@@ -345,6 +345,12 @@ class TestColor(unittest.TestCase):
         self.assertAlmostEqual(clr.b(), 0.3, delta=1e-3)
         self.assertAlmostEqual(clr.a(), 1.0, delta=1e-3)
 
+        # The fractional part of the hue counts
+        clr.set_from_hsv(24.5, 0.5, 1.0)
+        self.assertAlmostEqual(clr.r(), 1.0, delta=1e-5)
+        self.assertAlmostEqual(clr.g(), 0.704167, delta=1e-5)
+        self.assertAlmostEqual(clr.b(), 0.5, delta=1e-5)
+
     def test_constructor_required_args(self):
         with self.assertRaises(TypeError):
             Color(0.5)
