@@ -22,6 +22,7 @@
 #include <queue>
 #include <sstream>
 #include <stack>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -538,6 +539,61 @@ namespace graph
       }
     }
     return out;
+  }
+
+  /// \brief Find the root of a vertex in a disjoint-set (union-find) parent
+  /// map, applying path halving along the way.
+  /// \param[in,out] _parent Map from vertex ID to its parent vertex ID.
+  /// \param[in] _id Vertex ID to query.
+  /// \return Root vertex ID of the component containing _id.
+  inline VertexId FindRoot(
+      std::unordered_map<VertexId, VertexId> &_parent, VertexId _id)
+  {
+    auto it = _parent.try_emplace(_id, _id).first;
+    while (it->second != _id)
+    {
+      // Shorten the path while walking up.
+      it->second = _parent.at(it->second);
+      _id = it->second;
+      it = _parent.find(_id);
+    }
+    return _id;
+  }
+
+  /// \brief Check whether an undirected graph contains a cycle using
+  /// union-find (disjoint-set union) over its edges.
+  ///
+  /// Self-loops and parallel edges are also detected as cycles. A
+  /// DirectedGraph can be checked by converting it with ToUndirectedGraph()
+  /// first; in that case, the direction of the edges is ignored.
+  ///
+  /// \param[in] _graph Undirected graph to inspect.
+  /// \return True if the graph contains at least one cycle, false otherwise.
+  template <typename V, typename E>
+  bool HasCycles(const UndirectedGraph<V, E> &_graph)
+  {
+    // A graph without cycles always has fewer edges than vertices.
+    if (!_graph.Edges().empty() &&
+        _graph.Edges().size() >= _graph.Vertices().size())
+    {
+      return true;
+    }
+
+    // Union-find: an edge within the same component closes a cycle.
+    std::unordered_map<VertexId, VertexId> parent;
+    parent.reserve(_graph.Vertices().size());
+
+    for (auto const &edgePair : _graph.Edges())
+    {
+      const auto vertices = edgePair.second.get().Vertices();
+      const VertexId rootA = FindRoot(parent, vertices.first);
+      const VertexId rootB = FindRoot(parent, vertices.second);
+      if (rootA == rootB)
+        return true;
+      parent[rootA] = rootB;
+    }
+
+    return false;
   }
 }  // namespace graph
 }  // namespace GZ_MATH_VERSION_NAMESPACE
