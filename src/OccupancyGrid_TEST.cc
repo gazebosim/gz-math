@@ -17,6 +17,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <utility>
 #include <vector>
 
@@ -297,4 +300,126 @@ TEST(OccupancyGridTest, MarkLineOverOccupied)
   EXPECT_EQ(grid.CellState(4, 4), OccupancyCellState::Unknown);
   EXPECT_EQ(grid.CellState(6, 6), OccupancyCellState::Unknown);
   EXPECT_EQ(grid.CellState(7, 7), OccupancyCellState::Unknown);
+}
+
+/////////////////////////////////////////////////
+TEST(OccupancyGridTest, MarkLineStopsAtObstacle)
+{
+  // Lines from the center into all octants, and along the axes and diagonals
+  const int c = 10;
+  const std::vector<std::pair<int, int>> ends = {
+    {9, 4}, {4, 9}, {-4, 9}, {-9, 4}, {-9, -4}, {-4, -9}, {4, -9}, {9, -4},
+    {9, 0}, {0, 9}, {-9, 0}, {0, -9}, {9, 9}, {-9, 9}, {-9, -9}, {9, -9}};
+
+  for (const auto &[ex, ey] : ends)
+  {
+    SCOPED_TRACE(testing::Message() << "end " << ex << ", " << ey);
+
+    // Without an obstacle the line has 10 cells
+    OccupancyGrid open(1.0, 21, 21);
+    open.MarkLine(c, c, c + ex, c + ey, OccupancyCellState::Free);
+
+    // The obstacle is the 5th cell of the line
+    const int wx = c + static_cast<int>(std::lround(ex * 4 / 9.0));
+    const int wy = c + static_cast<int>(std::lround(ey * 4 / 9.0));
+    ASSERT_EQ(open.CellState(wx, wy), OccupancyCellState::Free);
+
+    OccupancyGrid grid(1.0, 21, 21);
+    grid.CellState(wx, wy, OccupancyCellState::Occupied);
+    grid.MarkLine(c, c, c + ex, c + ey, OccupancyCellState::Free);
+
+    OccupancyGrid wall(1.0, 21, 21);
+    wall.CellState(wx, wy, OccupancyCellState::Occupied);
+    wall.MarkLine(c, c, c + ex, c + ey, OccupancyCellState::Occupied);
+
+    int openCount = 0;
+    int freeCount = 0;
+    for (int y = 0; y < 21; ++y)
+    {
+      for (int x = 0; x < 21; ++x)
+      {
+        const bool onLine = open.CellState(x, y) == OccupancyCellState::Free;
+        openCount += onLine;
+
+        // Only cells in front of the obstacle are marked
+        const int dist = std::max(std::abs(x - c), std::abs(y - c));
+        auto expected = OccupancyCellState::Unknown;
+        if (x == wx && y == wy)
+          expected = OccupancyCellState::Occupied;
+        else if (onLine && dist < 4)
+          expected = OccupancyCellState::Free;
+        EXPECT_EQ(grid.CellState(x, y), expected) << x << ", " << y;
+        freeCount += grid.CellState(x, y) == OccupancyCellState::Free;
+
+        // An occupied line continues through the obstacle
+        EXPECT_EQ(wall.CellState(x, y), onLine ?
+          OccupancyCellState::Occupied : OccupancyCellState::Unknown)
+          << x << ", " << y;
+      }
+    }
+    EXPECT_EQ(openCount, 10);
+    EXPECT_EQ(freeCount, 4);
+  }
+}
+
+/////////////////////////////////////////////////
+TEST(OccupancyGridTest, LineIsTheSameInBothDirections)
+{
+  for (int x = 0; x < 9; ++x)
+  {
+    for (int y = 0; y < 9; ++y)
+    {
+      OccupancyGrid forward(1.0, 9, 9);
+      OccupancyGrid backward(1.0, 9, 9);
+      forward.MarkLine(4, 4, x, y, OccupancyCellState::Free);
+      backward.MarkLine(x, y, 4, 4, OccupancyCellState::Free);
+
+      std::vector<int8_t> forwardData;
+      std::vector<int8_t> backwardData;
+      forward.RawOccupancy(forwardData);
+      backward.RawOccupancy(backwardData);
+      EXPECT_EQ(forwardData, backwardData) << x << ", " << y;
+    }
+  }
+}
+
+/////////////////////////////////////////////////
+TEST(OccupancyGridTest, IGainCountsFromStart)
+{
+  // The obstacle is the 4th cell of each line, with 6 more cells behind it
+  const int c = 10;
+  const std::vector<std::pair<int, int>> dirs = {
+    {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+
+  for (const auto &[dx, dy] : dirs)
+  {
+    SCOPED_TRACE(testing::Message() << "direction " << dx << ", " << dy);
+    OccupancyGrid grid(1.0, 21, 21);
+    const int endX = c + 9 * dx;
+    const int endY = c + 9 * dy;
+    EXPECT_EQ(grid.CalculateIGain(c, c, endX, endY), 10);
+
+    grid.CellState(c + 3 * dx, c + 3 * dy, OccupancyCellState::Occupied);
+    EXPECT_EQ(grid.CalculateIGain(c, c, endX, endY), 3);
+    EXPECT_EQ(grid.CalculateIGain(endX, endY, c, c), 6);
+
+    // Starting on the obstacle, and ending on it
+    EXPECT_EQ(grid.CalculateIGain(
+      c + 3 * dx, c + 3 * dy, endX, endY), 0);
+    EXPECT_EQ(grid.CalculateIGain(
+      c, c, c + 3 * dx, c + 3 * dy), 3);
+
+    // The end is outside of the grid, then the start
+    OccupancyGrid empty(1.0, 21, 21);
+    EXPECT_EQ(empty.CalculateIGain(
+      c, c, c + 15 * dx, c + 15 * dy), 11);
+    EXPECT_EQ(empty.CalculateIGain(
+      c + 15 * dx, c + 15 * dy, c, c), 0);
+  }
+
+  // A line with a single cell
+  OccupancyGrid grid(1.0, 21, 21);
+  EXPECT_EQ(grid.CalculateIGain(c, c, c, c), 1);
+  grid.CellState(c, c, OccupancyCellState::Occupied);
+  EXPECT_EQ(grid.CalculateIGain(c, c, c, c), 0);
 }

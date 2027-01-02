@@ -60,6 +60,44 @@ public:
 };
 
 /////////////////////////////////////////////////
+// Visit the cells of a line with Bresenham's algorithm, in order from
+// (_x0, _y0) to (_x1, _y1). Stops early when _visit returns false.
+template <typename Visitor>
+static void WalkLine(int _x0, int _y0, int _x1, int _y1, Visitor _visit)
+{
+  const bool steep = std::abs(_y1 - _y0) > std::abs(_x1 - _x0);
+
+  if (steep)
+  {
+    std::swap(_x0, _y0);
+    std::swap(_x1, _y1);
+  }
+
+  const int dx = std::abs(_x1 - _x0);
+  const int dy = std::abs(_y1 - _y0);
+  const int xStep = (_x0 < _x1) ? 1 : -1;
+  const int yStep = (_y0 < _y1) ? 1 : -1;
+  // The different start value makes a line visit the same cells in both
+  // directions when there is a tie.
+  int error = (_x0 < _x1) ? dx / 2 : (dx - 1) / 2;
+  int y = _y0;
+
+  for (int i = 0, x = _x0; i <= dx; ++i, x += xStep)
+  {
+    if (!(steep ? _visit(y, x) : _visit(x, y)))
+    {
+      return;
+    }
+    error -= dy;
+    if (error < 0)
+    {
+      y += yStep;
+      error += dx;
+    }
+  }
+}
+
+/////////////////////////////////////////////////
 OccupancyGrid::OccupancyGrid(double resolutionMeters, int widthCells,
                              int heightCells, double originX, double originY)
     : dataPtr(gz::utils::MakeImpl<Implementation>(
@@ -120,114 +158,39 @@ void OccupancyGrid::CellState(int gridX, int gridY, OccupancyCellState state)
 void OccupancyGrid::MarkLine(int x0, int y0, int x1, int y1,
                              OccupancyCellState state)
 {
-  bool steep = std::abs(y1 - y0) > std::abs(x1 - x0);
-
-  if (steep)
+  WalkLine(x0, y0, x1, y1, [&](int _x, int _y)
   {
-    std::swap(x0, y0);
-    std::swap(x1, y1);
-  }
-  if (x0 > x1)
-  {
-    std::swap(x0, x1);
-    std::swap(y0, y1);
-  }
-
-  int dx = x1 - x0;
-  int dy = std::abs(y1 - y0);
-  int error = dx / 2;
-  int yStep = (y0 < y1) ? 1 : -1;
-  int y = y0;
-
-  for (int x = x0; x <= x1; ++x)
-  {
-    if (steep)
+    // Nothing is known about the cells behind an obstacle. Drawing more
+    // occupied cells over an occupied one is fine though.
+    if (state != OccupancyCellState::Occupied &&
+        this->CellState(_x, _y) == OccupancyCellState::Occupied)
     {
-      auto res = this->CellState(y, x);
-      if (res == OccupancyCellState::Occupied)
-      {
-        continue;
-      }
-      this->CellState(y, x, state);
+      return false;
     }
-    else
-    {
-      auto res = this->CellState(x, y);
-      if (res == OccupancyCellState::Occupied)
-      {
-        continue;
-      }
-      this->CellState(x, y, state);
-    }
-    error -= dy;
-    if (error < 0)
-    {
-      y += yStep;
-      error += dx;
-    }
-  }
+    this->CellState(_x, _y, state);
+    return true;
+  });
 }
 
 /////////////////////////////////////////////////
 int OccupancyGrid::CalculateIGain(int x0, int y0, int x1, int y1)
 {
-  // Bresenham logic now operates on the internal Impl's data and methods
-  bool steep = std::abs(y1 - y0) > std::abs(x1 - x0);
-
-  if (steep)
-  {
-    std::swap(x0, y0);
-    std::swap(x1, y1);
-  }
-  if (x0 > x1)
-  {
-    std::swap(x0, x1);
-    std::swap(y0, y1);
-  }
-
-  int dx = x1 - x0;
-  int dy = std::abs(y1 - y0);
-  int error = dx / 2;
-  int yStep = (y0 < y1) ? 1 : -1;
-  int y = y0;
-
   int iGain = 0;
 
-  for (int x = x0; x <= x1; ++x)
+  WalkLine(x0, y0, x1, y1, [&](int _x, int _y)
   {
-    if (steep)
+    auto res = this->CellState(_x, _y);
+    if (res == OccupancyCellState::Occupied ||
+        !this->IsValidGridCoordinate(_x, _y))
     {
-      auto res = this->CellState(y, x);
-      if (res == OccupancyCellState::Occupied ||
-          !this->IsValidGridCoordinate(y, x))
-      {
-        return iGain;
-      }
-      if (res == OccupancyCellState::Unknown)
-      {
-        iGain += 1;
-      }
+      return false;
     }
-    else
+    if (res == OccupancyCellState::Unknown)
     {
-      auto res = this->CellState(x, y);
-      if (res == OccupancyCellState::Occupied ||
-          !this->IsValidGridCoordinate(x, y))
-      {
-        return iGain;
-      }
-      if (res == OccupancyCellState::Unknown)
-      {
-        iGain += 1;
-      }
+      iGain += 1;
     }
-    error -= dy;
-    if (error < 0)
-    {
-      y += yStep;
-      error += dx;
-    }
-  }
+    return true;
+  });
   return iGain;
 }
 
