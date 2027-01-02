@@ -150,6 +150,28 @@ TEST(TriangleTest, Intersects)
   EXPECT_EQ(pt2, math::Vector2d(0.2, 0.2));
 
   EXPECT_FALSE(tri.Intersects(math::Line2d(-0.1, 0, -0.1, 1), pt1, pt2));
+
+  // Line that contains one side
+  EXPECT_TRUE(tri.Intersects(math::Line2d(0, -1, 0, 2), pt1, pt2));
+  EXPECT_EQ(pt1, math::Vector2d(0, 0));
+  EXPECT_EQ(pt2, math::Vector2d(0, 1));
+
+  // Line that only touches a corner
+  EXPECT_TRUE(tri.Intersects(math::Line2d(-1, 1, 1, 1), pt1, pt2));
+  EXPECT_EQ(pt1, math::Vector2d(0, 1));
+  EXPECT_EQ(pt2, math::Vector2d(0, 1));
+
+  // Line on a side, where Contains is false because of rounding errors
+  tri.Set(math::Vector2d(0, 0), math::Vector2d(0.001, 0),
+          math::Vector2d(0.002, 0.002));
+  EXPECT_TRUE(tri.Intersects(math::Line2d(0, 0, 0.001, 0.001), pt1, pt2));
+  EXPECT_EQ(pt1, math::Vector2d(0, 0));
+  EXPECT_EQ(pt2, math::Vector2d(0.001, 0.001));
+
+  // Line outside the triangle that is parallel to one side
+  tri.Set(math::Vector2d(1, -1), math::Vector2d(-3, -2), math::Vector2d(3, 1));
+  EXPECT_FALSE(tri.Intersects(math::Line2d(3, 2, 2, 1), pt1, pt2));
+  EXPECT_FALSE(tri.Intersects(math::Line2d(3, 2, 1, 1), pt1, pt2));
 }
 
 /////////////////////////////////////////////////
