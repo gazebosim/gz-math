@@ -140,6 +140,23 @@ TEST(CylinderTest, Mass)
 }
 
 //////////////////////////////////////////////////
+TEST(CylinderTest, ObliquePlaneThroughCenter)
+{
+  // The cylinder section spans both chord endpoints. Non-exact radius
+  // squares can expose rounding errors with fused multiply-add.
+  const math::Planed plane(math::Vector3d(0.6, 0, 0.8), 0.0);
+  for (int i = 1; i <= 50; ++i)
+  {
+    const math::Cylinderd shape(1.0, i / 100.0);
+    SCOPED_TRACE(shape.Radius());
+    EXPECT_NEAR(shape.Volume() / 2, shape.VolumeBelow(plane), 1e-12);
+    const auto center = shape.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_TRUE(center->IsFinite());
+  }
+}
+
+//////////////////////////////////////////////////
 TEST(CylinderTest, NearParallelPlane)
 {
   // Regression test for #947: a half-submerged cylinder lying on its
@@ -234,6 +251,26 @@ TEST(CylinderTest, VolumeBelowFloat)
     ASSERT_TRUE(cov.has_value());
     EXPECT_NEAR(1.5f, cov->Z(), 1e-3f);
   }
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, NearTangentVerticalPlaneFloat)
+{
+  // A shallow submerged segment needs higher intermediate precision:
+  // the circular segment area is the difference of nearly equal terms.
+  const math::Cylinderf cylinder(1.0f, 0.6f);
+  const math::Planef plane(math::Vector3f(1, 0, 0), -0.59995f);
+
+  const auto volume = cylinder.VolumeBelow(plane);
+  EXPECT_GT(volume, 0.0f);
+  EXPECT_NEAR(5.1652e-7f, volume, 1e-10f);
+
+  const auto center = cylinder.CenterOfVolumeBelow(plane);
+  ASSERT_TRUE(center.has_value());
+  EXPECT_TRUE(center->IsFinite());
+  EXPECT_NEAR(-0.59997f, center->X(), 1e-6f);
+  EXPECT_FLOAT_EQ(0.0f, center->Y());
+  EXPECT_NEAR(0.0f, center->Z(), 1e-6f);
 }
 
 //////////////////////////////////////////////////
@@ -347,4 +384,30 @@ TEST(CylinderTest, Centroid)
   auto cov = cylinder.CenterOfVolumeBelow(above);
   ASSERT_TRUE(cov.has_value());
   EXPECT_EQ(cylinder.Centroid(), cov.value());
+}
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, FullySubmergedSidewaysCylinder)
+{
+  // The quadrature clamps the chord offset to the radius when the
+  // cylinder is fully submerged. FMA must not introduce negative
+  // rounding errors at this endpoint.
+  const math::Quaterniond rotation(0, IGN_PI / 2, 0);
+  const math::Planed plane(math::Vector3d::UnitZ, 1.0);
+
+  for (int i = 1; i <= 50; ++i)
+  {
+    const math::Cylinderd cylinder(1.0, i / 100.0, rotation);
+    SCOPED_TRACE(cylinder.Radius());
+
+    EXPECT_NEAR(cylinder.Volume(),
+                cylinder.VolumeBelow(plane), 1e-12);
+
+    const auto center = cylinder.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_TRUE(center->IsFinite());
+    EXPECT_NEAR(0.0, center->X(), 1e-12);
+    EXPECT_NEAR(0.0, center->Y(), 1e-12);
+    EXPECT_NEAR(0.0, center->Z(), 1e-12);
+  }
 }
