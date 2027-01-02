@@ -18,6 +18,8 @@
 #define GZ_MATH_LINE3_HH_
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <gz/math/Vector3.hh>
 #include <gz/math/config.hh>
 
@@ -140,11 +142,14 @@ namespace gz::math
     /// \brief Get the shortest line between this line and the
     /// provided line.
     ///
-    /// In the case when the two lines are parallel, we choose the first
-    /// point of this line and the closest point in the provided line.
+    /// If the two lines are parallel, there can be more than one shortest
+    /// line. In that case the result starts or ends at an end point of one of
+    /// the lines, and the first point of this line is preferred.
     /// \param[in] _line Line to compare against this.
     /// \param[out] _result The shortest line between _line and this.
-    /// \param[in] _epsilon Error tolerance.
+    /// \param[in] _epsilon Error tolerance. A line is considered a point if it
+    /// is shorter than this along every axis. It is also the largest squared
+    /// sine of the angle between two lines that are handled as parallel.
     /// \return True if a solution was found. False if a solution is not
     /// possible.
     public: bool Distance(const Line3<T> &_line, Line3<T> &_result,
@@ -175,35 +180,39 @@ namespace gz::math
 
       double denom = d2121 * d4343 - d4321 * d4321;
 
-      // In this case, we choose the first point in this line,
-      // and the closest point in the provided line.
-      if (std::abs(denom) < _epsilon)
+      // The lines are parallel, or almost parallel. The tolerance is relative,
+      // so that it doesn't depend on the length of the lines.
+      if (denom <= _epsilon * d2121 * d4343)
       {
-        double d1 = this->pts[0].Distance(_line[0]);
-        double d2 = this->pts[0].Distance(_line[1]);
+        // Two parallel segments are always closest at an end point of one of
+        // them, so check all four. The first point of this line is used if
+        // there is a tie.
+        _result.Set(this->pts[0], _line.ClosestPoint(this->pts[0]));
 
-        double d3 = this->pts[1].Distance(_line[0]);
-        double d4 = this->pts[1].Distance(_line[1]);
+        const Line3<T> candidates[] = {
+          Line3<T>(this->pts[1], _line.ClosestPoint(this->pts[1])),
+          Line3<T>(this->ClosestPoint(_line[0]), _line[0]),
+          Line3<T>(this->ClosestPoint(_line[1]), _line[1])};
 
-        if (d1 <= d2 && d1 <= d3 && d1 <= d4)
+        for (const auto &candidate : candidates)
         {
-          _result.SetA(this->pts[0]);
-          _result.SetB(_line[0]);
+          if (candidate.Length() < _result.Length())
+            _result = candidate;
         }
-        else if (d2 <= d3 && d2 <= d4)
+
+        // Lines that are almost parallel can also be closest in between.
+        if (denom > 0.0)
         {
-          _result.SetA(this->pts[0]);
-          _result.SetB(_line[1]);
-        }
-        else if (d3 <= d4)
-        {
-          _result.SetA(this->pts[1]);
-          _result.SetB(_line[0]);
-        }
-        else
-        {
-          _result.SetA(this->pts[1]);
-          _result.SetB(_line[1]);
+          const double s = (d1343 * d4321 - d1321 * d4343) / denom;
+          const double t = (d1343 + d4321 * s) / d4343;
+          if (s > 0.0 && s < 1.0 && t > 0.0 && t < 1.0)
+          {
+            const Line3<T> candidate(
+                this->pts[0] + (p21 * static_cast<T>(s)),
+                _line[0] + (p43 * static_cast<T>(t)));
+            if (candidate.Length() < _result.Length())
+              _result = candidate;
+          }
         }
 
         return true;
@@ -212,7 +221,15 @@ namespace gz::math
       double numer = d1343 * d4321 - d1321 * d4343;
 
       double mua = clamp(numer / denom, 0.0, 1.0);
-      double mub = clamp((d1343 + d4321 * mua) / d4343, 0.0, 1.0);
+      double mub = (d1343 + d4321 * mua) / d4343;
+
+      // If the closest point is past an end of _line, then use that end, and
+      // find the point on this line that is closest to it.
+      if (mub < 0.0 || mub > 1.0)
+      {
+        mub = clamp(mub, 0.0, 1.0);
+        mua = clamp((d4321 * mub - d1321) / d2121, 0.0, 1.0);
+      }
 
       _result.Set(this->pts[0] + (p21 * static_cast<T>(mua)),
                   _line[0] + (p43 * static_cast<T>(mub)));
@@ -298,29 +315,34 @@ namespace gz::math
     public: bool Intersect(const Line3<T> &_line, math::Vector3<T> &_pt,
                            double _epsilon = 1e-6) const
     {
-      // Handle special case when lines are parallel
-      if (this->Parallel(_line, _epsilon))
+      // The lines intersect if an end point of one is on the other. This also
+      // covers all parallel lines that intersect.
+      for (const auto &pt : {_line[0], _line[1]})
       {
-        // Check if _line's starting point is on the line.
-        if (this->Within(_line[0], _epsilon))
+        if (this->Touches(pt, _epsilon))
         {
-          _pt = _line[0];
+          _pt = pt;
           return true;
         }
-        // Check if _line's ending point is on the line.
-        else if (this->Within(_line[1], _epsilon))
-        {
-          _pt = _line[1];
-          return true;
-        }
-        // Otherwise return false.
-        else
-          return false;
       }
+      for (const auto &pt : this->pts)
+      {
+        if (_line.Touches(pt, _epsilon))
+        {
+          _pt = pt;
+          return true;
+        }
+      }
+
+      // Only skip lines that are exactly parallel. Lines that are short or
+      // almost parallel can still cross.
+      if (this->Parallel(_line, 0.0))
+        return false;
 
       // Get the line that is the shortest distance between this and _line
       math::Line3<T> distLine;
-      this->Distance(_line, distLine, _epsilon);
+      if (!this->Distance(_line, distLine, _epsilon))
+        return false;
 
       // If the length of the line is less than epsilon, then they
       // intersect.
@@ -390,6 +412,56 @@ namespace gz::math
     {
       _out << _line[0] << " " << _line[1];
       return _out;
+    }
+
+    /// \brief Get the point on this line segment that is closest to a point.
+    /// \param[in] _pt The point.
+    /// \return The closest point, which can be one of the end points.
+    private: math::Vector3<T> ClosestPoint(const math::Vector3<T> &_pt) const
+    {
+      const math::Vector3<T> line = this->pts[1] - this->pts[0];
+      const double lengthSquared = line.Dot(line);
+      if (lengthSquared <= 0.0)
+        return this->pts[0];
+
+      const double t = clamp(
+          (_pt - this->pts[0]).Dot(line) / lengthSquared, 0.0, 1.0);
+      return math::Vector3<T>(
+          static_cast<T>(this->pts[0].X() + line.X() * t),
+          static_cast<T>(this->pts[0].Y() + line.Y() * t),
+          static_cast<T>(this->pts[0].Z() + line.Z() * t));
+    }
+
+    /// \brief Check if a point is on this line segment, using the distance to
+    /// the segment.
+    /// \param[in] _pt The point to check.
+    /// \param[in] _epsilon The largest distance that counts as touching. It is
+    /// increased if the coordinates are too large to be that accurate in T.
+    /// \return True if the point is on the segment.
+    private: bool Touches(const math::Vector3<T> &_pt, double _epsilon) const
+    {
+      double size = 0.0;
+      for (const auto &p : {this->pts[0], this->pts[1], _pt})
+      {
+        size = std::max(size, std::abs(static_cast<double>(p.X())));
+        size = std::max(size, std::abs(static_cast<double>(p.Y())));
+        size = std::max(size, std::abs(static_cast<double>(p.Z())));
+      }
+      const double tolerance = std::max(_epsilon,
+          4.0 * static_cast<double>(std::numeric_limits<T>::epsilon()) * size);
+
+      const Vector3d start(
+          this->pts[0].X(), this->pts[0].Y(), this->pts[0].Z());
+      const Vector3d line =
+        Vector3d(this->pts[1].X(), this->pts[1].Y(), this->pts[1].Z()) - start;
+      const Vector3d pt = Vector3d(_pt.X(), _pt.Y(), _pt.Z()) - start;
+
+      const double lengthSquared = line.Dot(line);
+      double t = 0.0;
+      if (lengthSquared > 0.0)
+        t = clamp(pt.Dot(line) / lengthSquared, 0.0, 1.0);
+
+      return pt.Distance(line * t) <= tolerance;
     }
 
     /// \brief Vector for storing the start and end points of the line

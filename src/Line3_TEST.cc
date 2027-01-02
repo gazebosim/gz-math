@@ -230,6 +230,33 @@ TEST(Line3Test, Distance)
   EXPECT_EQ(result[0], line[1]);
   EXPECT_EQ(result[1], math::Vector3d(1, 1, 0));
 
+  // The closest point is an end point of the second line, and it isn't next to
+  // the closest point of the infinite lines
+  EXPECT_TRUE(math::Line3d(-2, 1, 2, -1, 0, 4).Distance(
+        math::Line3d(3, 4, -1, 2, 4, 1), result));
+  EXPECT_NEAR(result.Length(), sqrt(26), 1e-9);
+  EXPECT_TRUE(math::Line3d(1, -1, 4, -3, 4, -4).Distance(
+        math::Line3d(1, 1, 4, -2, 4, 2), result));
+  EXPECT_NEAR(result.Length(), 1.745743121887939, 1e-9);
+
+  // Parallel lines that are closest between their end points
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 10, 0, 0).Distance(
+        math::Line3d(4, 1, 0, 6, 1, 0), result));
+  EXPECT_DOUBLE_EQ(result.Length(), 1.0);
+  EXPECT_TRUE(math::Line3d(4, 1, 0, 6, 1, 0).Distance(
+        math::Line3d(0, 0, 0, 10, 0, 0), result));
+  EXPECT_EQ(result, math::Line3d(4, 1, 0, 4, 0, 0));
+
+  // Short lines that aren't parallel
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 0.01, 0, 0).Distance(
+        math::Line3d(0.005, -0.005, 0, 0.005, 0.005, 0), result));
+  EXPECT_NEAR(result.Length(), 0.0, 1e-9);
+
+  // Lines that are almost parallel, and closest between their end points
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 1, 0, 0).Distance(
+        math::Line3d(0, -0.0004, 0, 1, 0.0004, 0), result));
+  EXPECT_NEAR(result.Length(), 0.0, 1e-9);
+
   // Expect false when the passed in line is a point
   EXPECT_FALSE(line.Distance(math::Line3d(2, 0, 0, 2, 0, 0), result));
 
@@ -357,9 +384,43 @@ TEST(Line3Test, Intersect)
   EXPECT_FALSE(line.Intersect(math::Line3d(0, 2, 0, 0, 3, 0)));
   EXPECT_FALSE(line.Intersect(math::Line3d(0, 2, 0, 0, 3, 0), pt));
 
+  // Parallel lines that aren't collinear, but with overlapping bounds
+  EXPECT_FALSE(math::Line3d(0, 0, 0, 10, 10, 10).Intersect(
+        math::Line3d(1, 2, 3, 2, 3, 4)));
+
+  // Collinear lines where one contains the other
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 5, 5, 5).Intersect(
+        math::Line3d(1, 1, 1, 2, 2, 2), pt));
+  EXPECT_EQ(pt, math::Vector3d(1, 1, 1));
+  EXPECT_TRUE(math::Line3d(1, 1, 1, 2, 2, 2).Intersect(
+        math::Line3d(0, 0, 0, 5, 5, 5), pt));
+  EXPECT_EQ(pt, math::Vector3d(1, 1, 1));
+
+  // Float coordinates that can't be represented exactly
+  for (int i = 1; i < 10; ++i)
+  {
+    const float f = 12.34f * static_cast<float>(i);
+    EXPECT_TRUE(math::Line3f(0, 0, 0, 123.4f, 370.2f, 246.8f).Intersect(
+          math::Line3f(f, 3 * f, 2 * f, 246.8f, 740.4f, 493.6f))) << i;
+  }
+
   // Parallel overlapping line where _line[0] is within this line
   EXPECT_TRUE(line.Intersect(math::Line3d(0, 0.5, 0, 0, 2, 0), pt));
   EXPECT_EQ(pt, math::Vector3d(0, 0.5, 0));
+
+  // Short lines that cross
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 0.01, 0, 0).Intersect(
+        math::Line3d(0.005, -0.005, 0, 0.005, 0.005, 0), pt));
+  EXPECT_EQ(pt, math::Vector3d(0.005, 0, 0));
+
+  // Lines that are almost parallel and cross
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 1, 0, 0).Intersect(
+        math::Line3d(0, -0.0004, 0, 1, 0.0004, 0), pt));
+  EXPECT_EQ(pt, math::Vector3d(0.5, 0, 0));
+
+  // A line shorter than the tolerance that is far away
+  EXPECT_FALSE(math::Line3d(0, 0, 0, 1e-7, 0, 0).Intersect(
+        math::Line3d(5, 5, 0, 5, 6, 0), pt));
 
   // Skew non-intersecting lines
   EXPECT_FALSE(line.Intersect(math::Line3d(1, 0, 1, 1, 1, 1), pt));
