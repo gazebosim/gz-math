@@ -156,6 +156,10 @@ class TestSemanticVersion(unittest.TestCase):
         # invalid numbers return False instead of raising
         self.assertFalse(a.parse("a.b.c"))
         self.assertFalse(a.parse("1.2.3.4"))
+        # empty prerelease or build identifiers return False
+        self.assertFalse(a.parse("1.0.0-"))
+        self.assertFalse(a.parse("1.0.0+"))
+        self.assertFalse(a.parse("1.0.0-alpha..1"))
         self.assertEqual(a.version(), "0.1.2+1-1")
 
     def test_constructor(self):
