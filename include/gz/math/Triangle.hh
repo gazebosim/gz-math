@@ -177,12 +177,21 @@ namespace gz::math
       {
         auto iter = points.begin();
 
+        // Use the end of the line that is in the triangle as the second point.
+        // If there is none, then the line only touches the triangle and both
+        // points are the same. Contains doesn't have a tolerance, so check if
+        // the end is on a side too.
         _ipt1 = *iter;
-        if (this->Contains(_line[0]))
-          _ipt2 = _line[0];
-        else
+        _ipt2 = _ipt1;
+        for (const auto &end : {_line[0], _line[1]})
         {
-          _ipt2 = _line[1];
+          const Line2<T> endLine(end, end);
+          if ((this->Contains(end) || line1.Intersect(endLine) ||
+               line2.Intersect(endLine) || line3.Intersect(endLine)) &&
+              _ipt1.Distance(end) > _ipt1.Distance(_ipt2))
+          {
+            _ipt2 = end;
+          }
         }
       }
       else
