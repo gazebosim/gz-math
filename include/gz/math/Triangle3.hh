@@ -130,26 +130,11 @@ namespace ignition
       public: bool Contains(const Vector3<T> &_pt) const
       {
         // Make sure the point is on the same plane as the triangle
-        if (Planed(this->Normal()).Side(Vector3d(_pt[0], _pt[1], _pt[2]))
-          == Planed::NO_SIDE)
+        const Vector3<T> diff = _pt - this->pts[0];
+        if (math::equal(
+              this->Normal().Dot(Vector3d(diff[0], diff[1], diff[2])), 0.0))
         {
-          Vector3<T> v0 = this->pts[2] - this->pts[0];
-          Vector3<T> v1 = this->pts[1] - this->pts[0];
-          Vector3<T> v2 = _pt - this->pts[0];
-
-          double dot00 = v0.Dot(v0);
-          double dot01 = v0.Dot(v1);
-          double dot02 = v0.Dot(v2);
-          double dot11 = v1.Dot(v1);
-          double dot12 = v1.Dot(v2);
-
-          // Compute barycentric coordinates
-          double invDenom = 1.0 / (dot00 * dot11 - dot01 * dot01);
-          double u = (dot11 * dot02 - dot01 * dot12) * invDenom;
-          double v = (dot00 * dot12 - dot01 * dot02) * invDenom;
-
-          // Check if point is in triangle
-          return (u >= 0) && (v >= 0) && (u + v <= 1);
+          return this->ContainsProjected(_pt);
         }
         return false;
       }
@@ -199,14 +184,17 @@ namespace ignition
           double intersection =
             -norm.Dot(Vector3d(diff[0], diff[1], diff[2])) / denom;
 
-          // Make sure the ray intersects the triangle
-          if (intersection < 1.0 || intersection > _line.Length())
+          // Make sure the line segment reaches the plane of the triangle
+          if (intersection < -1e-6 || intersection > _line.Length() + 1e-6)
             return false;
 
           // Return point of intersection
           _ipt1 = _line[0] + (dir * intersection);
 
-          return true;
+          // The plane is infinite, so check that the point is in the triangle.
+          // The point is on the plane already, and checking that again could
+          // fail because of rounding.
+          return this->ContainsProjected(_ipt1);
         }
         // Line co-planar with triangle
         else
@@ -266,6 +254,32 @@ namespace ignition
       public: Vector3<T> operator[](const size_t _index) const
       {
         return this->pts[clamp(_index, IGN_ZERO_SIZE_T, IGN_TWO_SIZE_T)];
+      }
+
+      /// \brief Check the barycentric coordinates of a point, without checking
+      /// that the point is on the plane of the triangle.
+      /// \param[in] _pt Point to check, assumed to be on the triangle's plane.
+      /// \return True if the point is inside or on the triangle.
+      private: bool ContainsProjected(const Vector3<T> &_pt) const
+      {
+        Vector3<T> v0 = this->pts[2] - this->pts[0];
+        Vector3<T> v1 = this->pts[1] - this->pts[0];
+        Vector3<T> v2 = _pt - this->pts[0];
+
+        double dot00 = v0.Dot(v0);
+        double dot01 = v0.Dot(v1);
+        double dot02 = v0.Dot(v2);
+        double dot11 = v1.Dot(v1);
+        double dot12 = v1.Dot(v2);
+
+        // Compute barycentric coordinates
+        double invDenom = 1.0 / (dot00 * dot11 - dot01 * dot01);
+        double u = (dot11 * dot02 - dot01 * dot12) * invDenom;
+        double v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+
+        // Check if point is in triangle, with a tolerance for points on an edge
+        const double epsilon = 1e-6;
+        return (u >= -epsilon) && (v >= -epsilon) && (u + v <= 1 + epsilon);
       }
 
       /// The points of the triangle
