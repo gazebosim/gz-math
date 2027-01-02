@@ -188,6 +188,10 @@ T Cylinder<T>::VolumeBelow(const Plane<T> &_plane) const
   auto p1 = (d + nz * halfLen) / nxy;  // p at z = -halfLen
   auto p2 = (d - nz * halfLen) / nxy;  // p at z = +halfLen
   auto pLo = std::min(p1, p2);
+  // Every slice is full. Avoid subtracting nearly equal chord offsets.
+  if (pLo >= r)
+    return this->Volume();
+
   auto pHi = std::max(p1, p2);
   auto dzDp = nxy / std::abs(nz);
 
@@ -260,6 +264,10 @@ std::optional<Vector3<T>>
   auto p1 = (d + nz * halfLen) / nxy;
   auto p2 = (d - nz * halfLen) / nxy;
   auto pLo = std::min(p1, p2);
+  // Every slice is full. Avoid subtracting nearly equal chord offsets.
+  if (pLo >= r)
+    return this->Centroid();
+
   auto pHi = std::max(p1, p2);
   auto dzDp = nxy / std::abs(nz);
 

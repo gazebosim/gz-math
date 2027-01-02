@@ -586,3 +586,23 @@ TEST(CylinderTest, FullySubmergedSidewaysCylinder)
     EXPECT_NEAR(0.0, center->Z(), 1e-12);
   }
 }
+
+//////////////////////////////////////////////////
+TEST(CylinderTest, FullySubmergedDistantPlane)
+{
+  const math::Cylinderf cylinder(0.01f, 0.001f);
+  // For a distant plane the chord offsets at the two ends can lose
+  // precision or even round to the same float.
+  for (const float offset : {1000.0f, 1e6f})
+  {
+    SCOPED_TRACE(offset);
+    const math::Planef plane({0.6f, 0.0f, 0.8f}, offset);
+    EXPECT_FLOAT_EQ(cylinder.Volume(), cylinder.VolumeBelow(plane));
+
+    const auto center = cylinder.CenterOfVolumeBelow(plane);
+    ASSERT_TRUE(center.has_value());
+    EXPECT_FLOAT_EQ(0.0f, center->X());
+    EXPECT_FLOAT_EQ(0.0f, center->Y());
+    EXPECT_FLOAT_EQ(0.0f, center->Z());
+  }
+}
