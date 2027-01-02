@@ -455,4 +455,16 @@ TEST(Color, HSV)
   EXPECT_NEAR(clr.G(), 0.3f, 1e-3);
   EXPECT_NEAR(clr.B(), 0.3f, 1e-3);
   EXPECT_NEAR(clr.A(), 1.0, 1e-3);
+
+  // The fractional part of the hue counts
+  clr.SetFromHSV(24.5f, 0.5f, 1.0f);
+  EXPECT_NEAR(clr.R(), 1.0f, 1e-5);
+  EXPECT_NEAR(clr.G(), 0.704167f, 1e-5);
+  EXPECT_NEAR(clr.B(), 0.5f, 1e-5);
+
+  for (float hue = 0.25f; hue < 360.0f; hue += 7.3f)
+  {
+    clr.SetFromHSV(hue, 0.8f, 0.9f);
+    EXPECT_NEAR(clr.HSV().X(), hue, 1e-3);
+  }
 }

@@ -71,7 +71,7 @@ void Color::SetFromHSV(const float _h, const float _s, const float _v)
   int i;
   float f, p , q, t;
 
-  float h = static_cast<float>(static_cast<int>(_h < 0 ? 0 : _h) % 360);
+  float h = std::fmod(_h < 0 ? 0.0f : _h, 360.0f);
 
   if (equal(_s, 0.0f))
   {
