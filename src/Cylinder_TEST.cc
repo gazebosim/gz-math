@@ -449,6 +449,21 @@ TEST(CylinderTest, NearTangentVerticalPlaneFloat)
 }
 
 //////////////////////////////////////////////////
+TEST(CylinderTest, NearHorizontalPlaneFloat)
+{
+  // The plane is so close to horizontal that the square of the chord offset
+  // doesn't fit in a float.
+  const math::Cylinderf cylinder(1e5f, 10.0f);
+  const math::Planef plane(math::Vector3f(2e-15f, 0, 1), 0.0f);
+
+  const auto center = cylinder.CenterOfVolumeBelow(plane);
+  ASSERT_TRUE(center.has_value());
+  EXPECT_NEAR(0.0f, center->X(), 1e-3f);
+  EXPECT_NEAR(0.0f, center->Y(), 1e-3f);
+  EXPECT_NEAR(-25000.0f, center->Z(), 0.1f);
+}
+
+//////////////////////////////////////////////////
 TEST(CylinderTest, HorizontalDownwardPlane)
 {
   const math::Cylinderd cyl(4.0, 2.0);
