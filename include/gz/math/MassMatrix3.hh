@@ -671,8 +671,10 @@ namespace gz::math
             *(this->Ixxyyzz[0] + moments[2] - moments[0] - moments[1]))
           / ((moments[1] - moments[2]) * (moments[2] - moments[0]));
       // value of w depends on v
+      // v is a squared cosine without units, so compare sqrt(v) with the
+      // relative tolerance _tol instead of the scaled tolerance tol
       T w;
-      if (v < std::abs(tol))
+      if (v < std::pow(_tol, 2))
       {
         // first sentence after eq 5.4:
         // "In the case that v = 0, then w = 1."
@@ -744,9 +746,13 @@ namespace gz::math
         // eqs 5.12, 5.14:
         math::Angle phi12(0.5*(Angle2(g2, tol) - Angle2(f2, tol)));
         phi12.Normalize();
+        // phi11 and phi12 agree for the correct signs of phi2 and phi3, but
+        // the angle of a short vector is sensitive to rounding errors,
+        // so take phi1 from the longer one of f1 and f2
+        const bool usePhi12 = f1.SquaredLength() < f2.SquaredLength();
         T err  = std::pow(sin(phi11.Radian()) - sin(phi12.Radian()), 2)
                + std::pow(cos(phi11.Radian()) - cos(phi12.Radian()), 2);
-        phi1 = phi11.Radian();
+        phi1 = usePhi12 ? phi12.Radian() : phi11.Radian();
         math::Vector2<T> signsPhi23(1, 1);
         // case a: phi2 <= 0
         {
@@ -761,7 +767,7 @@ namespace gz::math
           if (erra < err)
           {
             err = erra;
-            phi1 = phi11a.Radian();
+            phi1 = usePhi12 ? phi12a.Radian() : phi11a.Radian();
             signsPhi23.Set(-1, 1);
           }
         }
@@ -778,7 +784,7 @@ namespace gz::math
           if (errb < err)
           {
             err = errb;
-            phi1 = phi11b.Radian();
+            phi1 = usePhi12 ? phi12b.Radian() : phi11b.Radian();
             signsPhi23.Set(1, -1);
           }
         }
@@ -794,7 +800,7 @@ namespace gz::math
                  + std::pow(cos(phi11c.Radian()) - cos(phi12c.Radian()), 2);
           if (errc < err)
           {
-            phi1 = phi11c.Radian();
+            phi1 = usePhi12 ? phi12c.Radian() : phi11c.Radian();
             signsPhi23.Set(-1, -1);
           }
         }
