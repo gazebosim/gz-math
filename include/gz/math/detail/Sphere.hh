@@ -116,15 +116,23 @@ template<typename T>
 T Sphere<T>::VolumeBelow(const Plane<T> &_plane) const
 {
   auto r = this->radius;
-  // get nearest point to center on plane
-  auto dist = _plane.Distance(Vector3<T>::Zero);
+  auto normalLength = _plane.Normal().Length();
+  if (normalLength == 0)
+  {
+    // Degenerate plane: everything or nothing is below it.
+    return _plane.Offset() >= 0 ? Volume() : static_cast<T>(0);
+  }
+  // Signed distance from the center to the plane. The plane equation is
+  // normal . point <= offset, so scale by the normal length to support
+  // non-unit normals, as the other shapes do.
+  auto dist = _plane.Distance(Vector3<T>::Zero) / normalLength;
 
-  if (dist < -r)
+  if (dist <= -r)
   {
     // sphere is below plane.
     return Volume();
   }
-  else if (dist > r)
+  else if (dist >= r)
   {
     // sphere is completely above plane
     return 0.0;
@@ -140,17 +148,26 @@ std::optional<Vector3<T>>
  Sphere<T>::CenterOfVolumeBelow(const Plane<T> &_plane) const
 {
   auto r = this->radius;
-  // get nearest point to center on plane
-  auto dist = _plane.Distance(Vector3<T>::Zero);
+  auto normalLength = _plane.Normal().Length();
+  if (normalLength == 0)
+  {
+    // Degenerate plane: everything or nothing is below it.
+    if (_plane.Offset() >= 0)
+      return Vector3<T>{0, 0, 0};
+    return std::nullopt;
+  }
+  // Signed distance from the center to the plane (see VolumeBelow).
+  auto dist = _plane.Distance(Vector3<T>::Zero) / normalLength;
 
-  if (dist < -r)
+  if (dist <= -r)
   {
     // sphere is completely below plane
     return Vector3<T>{0, 0, 0};
   }
-  else if (dist > r)
+  else if (dist >= r)
   {
-    // sphere is completely above plane
+    // sphere is completely above plane, or tangent to it with no
+    // volume below
     return std::nullopt;
   }
 
