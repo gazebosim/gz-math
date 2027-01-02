@@ -39,7 +39,9 @@
 #define GZ_MATH_DETAIL_WET_VOLUME_HH_
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <limits>
 #include <utility>
 #include <gz/math/config.hh>
 
@@ -137,6 +139,83 @@ namespace detail
       sum += static_cast<T>(gl10Weights[i])
            * f(mid + halfW * static_cast<T>(gl10Nodes[i]));
     return sum * halfW;
+  }
+
+  /// \brief Whether a cutting plane is near enough to parallel to a
+  /// cylinder's axis that the closed-form slice integrals cancel
+  /// catastrophically. The chord offset p(z) = (d - nz*z) / nxy then
+  /// varies by only dp = |nz| * length / nxy over the whole cylinder,
+  /// so the antiderivatives are differenced over an interval of width
+  /// dp and the axial moment divides that difference by nz again,
+  /// leaving a relative error near eps * (r / dp)^2 in the centre of
+  /// volume. Below dp ~ eps^(1/4) * r that error exceeds about
+  /// sqrt(eps), so integrate over z by quadrature instead (see
+  /// cylinderWetMoments), whose integrand barely varies there.
+  template<typename T>
+  bool cylinderNearParallel(T r, T length, T nxy, T nz)
+  {
+    auto dp = std::abs(nz) * length / nxy;
+    return dp <= 4 * r * std::sqrt(std::sqrt(
+        std::numeric_limits<T>::epsilon()));
+  }
+
+  /// \brief Volume and first moments of the part of a Z-aligned
+  /// cylinder below a plane, by Gauss-Legendre quadrature over z.
+  /// Used when the plane is near-parallel to the axis, where the
+  /// closed-form antiderivatives cancel (see cylinderNearParallel);
+  /// it also covers the exactly parallel case nz == 0.
+  /// \param[in] r Cylinder radius.
+  /// \param[in] halfLen Half the cylinder length.
+  /// \param[in] d Plane offset: below means n . point <= d.
+  /// \param[in] nxy Magnitude of the plane normal's radial component.
+  /// \param[in] nz Axial component of the plane normal.
+  /// \return {volume, axial moment integral of z * A(z),
+  /// perpendicular moment integral of m_perp(p(z))}, where A(z) is
+  /// the submerged slice area and m_perp is the slice's first moment
+  /// along the radial normal direction.
+  template<typename T>
+  std::array<T, 3> cylinderWetMoments(T r, T halfLen,
+                                      T d, T nxy, T nz)
+  {
+    // Split where p(z) crosses +-r, so the slice area is smooth on
+    // each segment (p is clamped to [-r, r] outside).
+    std::array<T, 4> bounds{-halfLen, halfLen, halfLen, halfLen};
+    std::size_t count = 2;
+    if (std::abs(nz) > 0)
+    {
+      for (auto pEdge : {r, -r})
+      {
+        auto zEdge = (d - nxy * pEdge) / nz;
+        if (zEdge > -halfLen && zEdge < halfLen)
+          bounds[count++] = zEdge;
+      }
+    }
+    // Sort the whole array: the unused slots are halfLen, so the
+    // first count entries are the segment bounds either way, and
+    // this avoids a GCC false positive (as in Cone).
+    std::sort(bounds.begin(), bounds.end());
+
+    auto segArea = [&](T z)
+    {
+      auto p = std::clamp((d - nz * z) / nxy, -r, r);
+      return circSegArea(p, r);
+    };
+    auto zTimesArea = [&](T z) { return z * segArea(z); };
+    auto perpMoment = [&](T z)
+    {
+      auto p = std::clamp((d - nz * z) / nxy, -r, r);
+      auto diff = r * r - p * p;
+      return -(static_cast<T>(2) / 3) * diff * std::sqrt(diff);
+    };
+
+    std::array<T, 3> moments{0, 0, 0};
+    for (std::size_t seg = 0; seg + 1 < count; ++seg)
+    {
+      moments[0] += glIntegrate(segArea, bounds[seg], bounds[seg + 1]);
+      moments[1] += glIntegrate(zTimesArea, bounds[seg], bounds[seg + 1]);
+      moments[2] += glIntegrate(perpMoment, bounds[seg], bounds[seg + 1]);
+    }
+    return moments;
   }
 
   /// \brief Axial interval [zLo, zHi] within [-halfLen, halfLen] where
