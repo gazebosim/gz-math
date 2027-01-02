@@ -92,7 +92,9 @@ class GZ_MATH_VISIBLE OccupancyGrid
   public: void CellState(int _gridX, int _gridY, OccupancyCellState _state);
 
   /// \brief Calculate information gain along a line. This is useful when
-  /// implementing safe frontier exploration algorithms.
+  /// implementing safe frontier exploration algorithms. The gain is the
+  /// number of Unknown cells from the start point up to the first Occupied
+  /// cell, the edge of the grid or the end point.
   /// \param[in] _x0 X coordinate of the start point in cells.
   /// \param[in] _y0 Y coordinate of the start point in cells.
   /// \param[in] _x1 X coordinate of the end point in cells.
@@ -103,6 +105,8 @@ class GZ_MATH_VISIBLE OccupancyGrid
   /// \brief Use Bresenham's Line Algorithm to mark cells along a line. This
   /// function will not modify cells that are already marked as Occupied.
   /// It marks cells from (_x0, _y0) to (_x1, _y1) with the specified state.
+  /// Unless _state is Occupied, it stops at the first Occupied cell, so the
+  /// cells behind an obstacle keep their state.
   /// \param[in] _x0 X coordinate of the start point in cells.
   /// \param[in] _y0 Y coordinate of the start point in cells.
   /// \param[in] _x1 X coordinate of the end point in cells.
@@ -118,7 +122,8 @@ class GZ_MATH_VISIBLE OccupancyGrid
   /// \returns true if the grid was inside the coordinates, false otherwise
   public: bool MarkOccupied(double _worldX, double _worldY);
 
-  /// \brief Mark a path as free (e.g., a clear line of sight).
+  /// \brief Mark a path as free (e.g., a clear line of sight). Like
+  /// MarkLine, this stops at the first Occupied cell.
   /// \param[in] _worldX0 World X coordinate of the start point in meters.
   /// \param[in] _worldY0 World Y coordinate of the start point in meters.
   /// \param[in] _worldX1 World X coordinate of the end point in meters.
