@@ -142,11 +142,14 @@ namespace gz::math
     /// \brief Get the shortest line between this line and the
     /// provided line.
     ///
-    /// In the case when the two lines are parallel, we choose the first
-    /// point of this line and the closest point in the provided line.
+    /// If the two lines are parallel, there can be more than one shortest
+    /// line. In that case the result starts or ends at an end point of one of
+    /// the lines, and the first point of this line is preferred.
     /// \param[in] _line Line to compare against this.
     /// \param[out] _result The shortest line between _line and this.
-    /// \param[in] _epsilon Error tolerance.
+    /// \param[in] _epsilon Error tolerance. A line is considered a point if it
+    /// is shorter than this along every axis. It is also the largest squared
+    /// sine of the angle between two lines that are handled as parallel.
     /// \return True if a solution was found. False if a solution is not
     /// possible.
     public: bool Distance(const Line3<T> &_line, Line3<T> &_result,
@@ -177,12 +180,13 @@ namespace gz::math
 
       double denom = d2121 * d4343 - d4321 * d4321;
 
-      // In this case, we choose the first point in this line,
-      // and the closest point in the provided line.
-      if (std::abs(denom) < _epsilon)
+      // The lines are parallel, or almost parallel. The tolerance is relative,
+      // so that it doesn't depend on the length of the lines.
+      if (denom <= _epsilon * d2121 * d4343)
       {
         // Two parallel segments are always closest at an end point of one of
-        // them, so check all four.
+        // them, so check all four. The first point of this line is used if
+        // there is a tie.
         _result.Set(this->pts[0], _line.ClosestPoint(this->pts[0]));
 
         const Line3<T> candidates[] = {
@@ -194,6 +198,21 @@ namespace gz::math
         {
           if (candidate.Length() < _result.Length())
             _result = candidate;
+        }
+
+        // Lines that are almost parallel can also be closest in between.
+        if (denom > 0.0)
+        {
+          const double s = (d1343 * d4321 - d1321 * d4343) / denom;
+          const double t = (d1343 + d4321 * s) / d4343;
+          if (s > 0.0 && s < 1.0 && t > 0.0 && t < 1.0)
+          {
+            const Line3<T> candidate(
+                this->pts[0] + (p21 * static_cast<T>(s)),
+                _line[0] + (p43 * static_cast<T>(t)));
+            if (candidate.Length() < _result.Length())
+              _result = candidate;
+          }
         }
 
         return true;
@@ -315,12 +334,15 @@ namespace gz::math
         }
       }
 
-      if (this->Parallel(_line, _epsilon))
+      // Only skip lines that are exactly parallel. Lines that are short or
+      // almost parallel can still cross.
+      if (this->Parallel(_line, 0.0))
         return false;
 
       // Get the line that is the shortest distance between this and _line
       math::Line3<T> distLine;
-      this->Distance(_line, distLine, _epsilon);
+      if (!this->Distance(_line, distLine, _epsilon))
+        return false;
 
       // If the length of the line is less than epsilon, then they
       // intersect.

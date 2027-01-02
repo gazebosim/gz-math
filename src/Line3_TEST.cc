@@ -247,6 +247,16 @@ TEST(Line3Test, Distance)
         math::Line3d(0, 0, 0, 10, 0, 0), result));
   EXPECT_EQ(result, math::Line3d(4, 1, 0, 4, 0, 0));
 
+  // Short lines that aren't parallel
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 0.01, 0, 0).Distance(
+        math::Line3d(0.005, -0.005, 0, 0.005, 0.005, 0), result));
+  EXPECT_NEAR(result.Length(), 0.0, 1e-9);
+
+  // Lines that are almost parallel, and closest between their end points
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 1, 0, 0).Distance(
+        math::Line3d(0, -0.0004, 0, 1, 0.0004, 0), result));
+  EXPECT_NEAR(result.Length(), 0.0, 1e-9);
+
   // Expect false when the passed in line is a point
   EXPECT_FALSE(line.Distance(math::Line3d(2, 0, 0, 2, 0, 0), result));
 
@@ -397,6 +407,20 @@ TEST(Line3Test, Intersect)
   // Parallel overlapping line where _line[0] is within this line
   EXPECT_TRUE(line.Intersect(math::Line3d(0, 0.5, 0, 0, 2, 0), pt));
   EXPECT_EQ(pt, math::Vector3d(0, 0.5, 0));
+
+  // Short lines that cross
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 0.01, 0, 0).Intersect(
+        math::Line3d(0.005, -0.005, 0, 0.005, 0.005, 0), pt));
+  EXPECT_EQ(pt, math::Vector3d(0.005, 0, 0));
+
+  // Lines that are almost parallel and cross
+  EXPECT_TRUE(math::Line3d(0, 0, 0, 1, 0, 0).Intersect(
+        math::Line3d(0, -0.0004, 0, 1, 0.0004, 0), pt));
+  EXPECT_EQ(pt, math::Vector3d(0.5, 0, 0));
+
+  // A line shorter than the tolerance that is far away
+  EXPECT_FALSE(math::Line3d(0, 0, 0, 1e-7, 0, 0).Intersect(
+        math::Line3d(5, 5, 0, 5, 6, 0), pt));
 
   // Skew non-intersecting lines
   EXPECT_FALSE(line.Intersect(math::Line3d(1, 0, 1, 1, 1, 1), pt));
