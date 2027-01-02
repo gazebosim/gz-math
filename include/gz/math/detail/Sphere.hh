@@ -117,7 +117,7 @@ T Sphere<T>::VolumeBelow(const Plane<T> &_plane) const
 {
   auto r = this->radius;
   auto normalLength = _plane.Normal().Length();
-  if (normalLength == 0)
+  if (!(normalLength > 0))
   {
     // Degenerate plane: everything or nothing is below it.
     return _plane.Offset() >= 0 ? Volume() : static_cast<T>(0);
@@ -149,7 +149,7 @@ std::optional<Vector3<T>>
 {
   auto r = this->radius;
   auto normalLength = _plane.Normal().Length();
-  if (normalLength == 0)
+  if (!(normalLength > 0))
   {
     // Degenerate plane: everything or nothing is below it.
     if (_plane.Offset() >= 0)
