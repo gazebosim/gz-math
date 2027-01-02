@@ -298,11 +298,12 @@ class TestMatrix3(unittest.TestCase):
         m1.set_from_2_axes(v1, v2)
         self.assertAlmostEqual(Matrix3d.IDENTITY, m1)
 
-        # Opposite vectors
-        v1.set(1, 0, 0)
-        v2.set(-2, 0, 0)
-        m1.set_from_2_axes(v1, v2)
-        self.assertAlmostEqual(Matrix3d.ZERO - Matrix3d.IDENTITY, m1)
+        # Opposite vectors give a rotation by pi, not a reflection
+        for v in [Vector3d(1, 0, 0), Vector3d(0, 1, 0), Vector3d(0, 0, 1),
+                  Vector3d(0.3, -2, 5)]:
+            m1.set_from_2_axes(v, v * -2)
+            self.assertEqual(-v.normalized(), m1 * v.normalized())
+            self.assertAlmostEqual(1.0, m1.determinant())
 
     def test_to_quaternion(self):
         q = Quaterniond(math.pi/2.0, math.pi/2.0, 0)

@@ -20,6 +20,7 @@
 
 #include "gz/math/Helpers.hh"
 #include "gz/math/Matrix3.hh"
+#include "gz/math/Quaternion.hh"
 
 using namespace gz;
 
@@ -412,11 +413,21 @@ TEST(Matrix3dTest, From2Axes)
   m1.SetFrom2Axes(v1, v2);
   EXPECT_EQ(math::Matrix3d::Identity, m1);
 
-  // Opposite vectors
-  v1.Set(1, 0, 0);
-  v2.Set(-2, 0, 0);
-  m1.SetFrom2Axes(v1, v2);
-  EXPECT_EQ(math::Matrix3d::Zero - math::Matrix3d::Identity, m1);
+  // Opposite vectors give a rotation by pi, not a reflection
+  for (const auto &v : {
+      math::Vector3d(1, 0, 0), math::Vector3d(0, 1, 0),
+      math::Vector3d(0, 0, 1), math::Vector3d(-1, 0, 0),
+      math::Vector3d(1, 1, 1), math::Vector3d(0.3, -2, 5)})
+  {
+    m1.SetFrom2Axes(v, v * -2);
+    EXPECT_EQ(-v.Normalized(), m1 * v.Normalized()) << v;
+    EXPECT_NEAR(1.0, m1.Determinant(), 1e-9) << v;
+    EXPECT_EQ(math::Matrix3d::Identity, m1 * m1.Transposed()) << v;
+
+    math::Quaterniond q;
+    q.SetFrom2Axes(v, v * -2);
+    EXPECT_EQ(math::Matrix3d(q), m1) << v;
+  }
 }
 
 /////////////////////////////////////////////////
