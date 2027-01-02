@@ -17,6 +17,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <limits>
+
 #include "gz/math/Helpers.hh"
 #include "gz/math/SpeedLimiter.hh"
 
@@ -255,4 +258,102 @@ TEST(SpeedLimiterTest, LimitAll)
 
   EXPECT_DOUBLE_EQ(0.0, limiter.Limit(vel, velPrev, velPrevPrev, dt));
   EXPECT_DOUBLE_EQ(2.1, vel);
+}
+
+/////////////////////////////////////////////////
+TEST(SpeedLimiterTest, NonFiniteUnlimited)
+{
+  const SpeedLimiter limiter;
+
+  // The last value is finite, but its derivatives are not
+  for (const double input : {NAN_D, INF_D, -INF_D, 1e306, -1e306})
+  {
+    for (const auto dt : {0ms, 1ms})
+    {
+      if (dt == 0ms && std::isfinite(input))
+        continue;
+
+      double vel{input};
+      limiter.Limit(vel, 0.5, 0.5, dt);
+      EXPECT_DOUBLE_EQ(0.5, vel) << input;
+
+      // The next valid velocity is not affected
+      const double prevVel{vel};
+      vel = -1.0;
+      limiter.Limit(vel, prevVel, 0.5, 1ms);
+      EXPECT_NEAR(-1.0, vel, 1e-9) << input;
+    }
+  }
+}
+
+/////////////////////////////////////////////////
+TEST(SpeedLimiterTest, NonFiniteVelocityLimit)
+{
+  SpeedLimiter limiter;
+  limiter.SetMinVelocity(-1.0);
+  limiter.SetMaxVelocity(2.0);
+
+  double vel{INF_D};
+  limiter.Limit(vel, 0.5, 0.5, 1ms);
+  EXPECT_DOUBLE_EQ(2.0, vel);
+
+  vel = -INF_D;
+  limiter.Limit(vel, 0.5, 0.5, 1ms);
+  EXPECT_DOUBLE_EQ(-1.0, vel);
+
+  vel = NAN_D;
+  limiter.Limit(vel, 0.5, 0.5, 1ms);
+  EXPECT_DOUBLE_EQ(0.5, vel);
+
+  // Only the direction that has a limit is clamped
+  limiter.SetMinVelocity(-INF_D);
+  vel = -INF_D;
+  limiter.Limit(vel, 0.5, 0.5, 1ms);
+  EXPECT_DOUBLE_EQ(0.5, vel);
+}
+
+/////////////////////////////////////////////////
+TEST(SpeedLimiterTest, NonFiniteAccelerationLimit)
+{
+  SpeedLimiter limiter;
+  limiter.SetMinAcceleration(-2.0);
+  limiter.SetMaxAcceleration(2.0);
+
+  // Without a velocity limit there is nothing to accelerate to
+  for (const double input : {NAN_D, INF_D, -INF_D})
+  {
+    double vel{input};
+    limiter.Limit(vel, 0.5, 0.4, 100ms);
+    EXPECT_DOUBLE_EQ(0.5, vel) << input;
+  }
+
+  // With a velocity limit, infinity accelerates to it
+  limiter.SetMaxVelocity(1.0);
+  double vel{0.0};
+  double prevVel{0.0};
+  for (const double expected : {0.2, 0.4, 0.6, 0.8, 1.0, 1.0})
+  {
+    const double prevPrevVel{prevVel};
+    prevVel = vel;
+    vel = INF_D;
+    limiter.Limit(vel, prevVel, prevPrevVel, 100ms);
+    EXPECT_NEAR(expected, vel, 1e-9);
+  }
+}
+
+/////////////////////////////////////////////////
+TEST(SpeedLimiterTest, NonFiniteJerkLimit)
+{
+  SpeedLimiter limiter;
+  limiter.SetMinJerk(-1.0);
+  limiter.SetMaxJerk(1.0);
+
+  // The jerk limit also applies while a velocity is ignored: the acceleration
+  // can only drop from 3 to 2
+  for (const double input : {NAN_D, INF_D, -INF_D})
+  {
+    double vel{input};
+    limiter.Limit(vel, 4.0, 1.0, 1s);
+    EXPECT_DOUBLE_EQ(6.0, vel) << input;
+  }
 }
