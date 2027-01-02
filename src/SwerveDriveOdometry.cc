@@ -175,91 +175,31 @@ bool SwerveDriveOdometry::Update(const double &_frontLeftWheelAngVel,
     backRightWheelLinVel * std::cos(*_backRightSteeringPos),
     backRightWheelLinVel * std::sin(*_backRightSteeringPos));
 
-  Eigen::Vector2d meanVec = (frontLeftWheelVelVec + frontRightWheelVelVec +
-    backLeftWheelVelVec + backRightWheelVelVec) / 4.0;
-  double maxDev = std::max({(frontLeftWheelVelVec - meanVec).norm(),
-                             (frontRightWheelVelVec - meanVec).norm(),
-                             (backLeftWheelVelVec - meanVec).norm(),
-                             (backRightWheelVelVec - meanVec).norm()});
-  double meanNorm = meanVec.norm();
-
-  bool vectors_identical = false;
-  if (maxDev < 3e-3)
-  {
-    vectors_identical = true;
-  }
-  else if (meanNorm > 1e-6 && (maxDev / meanNorm) < 1e-2)
-  {
-    vectors_identical = true;
-  }
-
-  Eigen::MatrixXd A(4, 3);
-  Eigen::VectorXd s(4);
+  const Eigen::Vector2d meanVec =
+    (frontLeftWheelVelVec + frontRightWheelVelVec +
+     backLeftWheelVelVec + backRightWheelVelVec) / 4.0;
 
   const double halfWheelBase = 0.5 * this->dataPtr->wheelBase;
-  const double halfWheelSeparation = 0.5 * this->dataPtr->wheelSeparation;
-  A(0, 0) = std::cos(*_frontLeftSteeringPos);
-  A(0, 1) = std::sin(*_frontLeftSteeringPos);
-  A(0, 2) = std::sin(*_frontLeftSteeringPos) * halfWheelBase -
-            std::cos(*_frontLeftSteeringPos) * halfWheelSeparation;
-  A(1, 0) = std::cos(*_frontRightSteeringPos);
-  A(1, 1) = std::sin(*_frontRightSteeringPos);
-  A(1, 2) = std::sin(*_frontRightSteeringPos) * halfWheelBase -
-            std::cos(*_frontRightSteeringPos) * -1.0 * halfWheelSeparation;
-  A(2, 0) = std::cos(*_backLeftSteeringPos);
-  A(2, 1) = std::sin(*_backLeftSteeringPos);
-  A(2, 2) = std::sin(*_backLeftSteeringPos) * -1.0 * halfWheelBase -
-            std::cos(*_backLeftSteeringPos) * halfWheelSeparation;
-  A(3, 0) = std::cos(*_backRightSteeringPos);
-  A(3, 1) = std::sin(*_backRightSteeringPos);
-  A(3, 2) = std::sin(*_backRightSteeringPos) * -1.0 * halfWheelBase -
-            std::cos(*_backRightSteeringPos) * -1.0 * halfWheelSeparation;
+  const double halfWheelSeparation =
+    0.5 * this->dataPtr->wheelSeparation;
 
-  s(0) = frontLeftWheelLinVel;
-  s(1) = frontRightWheelLinVel;
-  s(2) = backLeftWheelLinVel;
-  s(3) = backRightWheelLinVel;
+  // The wheels are centered around the origin, so the least squares
+  // solution is the mean velocity plus the mean rotation.
+  const Eigen::Vector2d frontMinusBack = frontLeftWheelVelVec +
+    frontRightWheelVelVec - backLeftWheelVelVec - backRightWheelVelVec;
 
-  Eigen::JacobiSVD<Eigen::MatrixXd> svd(
-    A,
-    Eigen::ComputeThinU | Eigen::ComputeThinV);
-  Eigen::VectorXd singularValues = svd.singularValues();
-  Eigen::Vector3d v;
+  const Eigen::Vector2d rightMinusLeft = frontRightWheelVelVec +
+    backRightWheelVelVec - frontLeftWheelVelVec - backLeftWheelVelVec;
 
-  int rank = (singularValues.array() > 1e-6).count();
+  const double denominator =
+    4.0 * (halfWheelBase * halfWheelBase +
+           halfWheelSeparation * halfWheelSeparation);
 
-  if (vectors_identical)
-  {
-    v = Eigen::Vector3d(meanVec(0), meanVec(1), 0.0);
-  }
-  else if (rank < 3)
-  {
-    // If the system is rank-deficient, then first assume
-    // zero angular velocity and solve for (vx, vy);
-    Eigen::MatrixXd ADegrade = A.leftCols(2);
-    Eigen::JacobiSVD<Eigen::MatrixXd> svdDegrade(
-      ADegrade,
-      Eigen::ComputeThinU | Eigen::ComputeThinV);
-    Eigen::VectorXd singularValuesDegrade = svdDegrade.singularValues();
-    int rankDegrade = (singularValuesDegrade.array() > 1e-6).count();
+  const double yawRate = denominator > 0.0 ?
+    (halfWheelBase * frontMinusBack.y() +
+     halfWheelSeparation * rightMinusLeft.x()) / denominator : 0.0;
 
-    if (rankDegrade >= 2)
-    {
-      Eigen::Vector2d vDegrade = svdDegrade.solve(s);
-      v << vDegrade(0), vDegrade(1), 0.0;
-    }
-    else
-    {
-      // If still unsolvable, then apply regularized least-squares.
-      double lambda = 1e-3;
-      Eigen::MatrixXd I = Eigen::MatrixXd::Identity(3, 3);
-      v = (A.transpose() * A + lambda * I).ldlt().solve(A.transpose() * s);
-    }
-  }
-  else
-  {
-    v = svd.solve(s);
-  }
+  const Eigen::Vector3d v(meanVec.x(), meanVec.y(), yawRate);
 
   // Integrate the pose
   this->dataPtr->IntegrateExact(
