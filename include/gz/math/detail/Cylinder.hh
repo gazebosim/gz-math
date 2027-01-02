@@ -280,6 +280,7 @@ std::optional<Vector3<T>>
   // Z-moment: Mz = (nxy/(|nz|*nz)) * integral of (d-nxy*p)*A(p) dp
   // = (nxy/(|nz|*nz)) * [d*F(p) - nxy*H(p)] evaluated over regions
   T zMomIntegral = 0;
+  T Mz = 0;
 
   // Full-circle region: p > r → A = pi*r^2
   // integral of (d - nxy*p) * pi*r^2 dp
@@ -287,8 +288,9 @@ std::optional<Vector3<T>>
   if (pHi > r)
   {
     auto pFullLo = std::max(pLo, r);
-    zMomIntegral += fullArea * (d * (pHi - pFullLo)
-      - nxy * (pHi * pHi - pFullLo * pFullLo) / 2);
+    // Volume times its mid height, to avoid overflow with large p.
+    Mz = fullArea * (pHi - pFullLo) * dzDp
+      * ((d - nxy * (pHi + pFullLo) / 2) / nz);
   }
 
   // Partial region: -r <= p <= r
@@ -301,7 +303,7 @@ std::optional<Vector3<T>>
            - detail::circSegPAntideriv(pLoC, r));
   }
 
-  auto Mz = (nxy / (std::abs(nz) * nz)) * zMomIntegral;
+  Mz += (nxy / (std::abs(nz) * nz)) * zMomIntegral;
 
   // XY-moments via perpendicular first moment of circular segment
   // m_perp(p) = -(2/3)*(R^2-p^2)^(3/2) for |p| < R, else 0
